@@ -192,6 +192,8 @@ const RULES = [
   ['A limpar…', 'Limpando…'],
   ['A concluir a configuração', 'Concluindo a configuração'],
   ['está a sincronizar', 'está sincronizando'],
+  ['está a aguardar', 'está aguardando'],
+  ['está a ser confirmada', 'está sendo confirmada'],
 
   // ── clitic placement: Portugal proclisis to the infinitive ("para os
   //    ativar"), Brazil enclisis ("para ativá-los") ──
