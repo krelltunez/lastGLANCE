@@ -322,17 +322,18 @@ describe('locale bundles', () => {
    * Same shape as dayGLANCE's UNTRANSLATED.
    */
   describe('UNTRANSLATED: English on the way to a translation', () => {
-    const UNTRANSLATED: Record<string, string[]> = {
-      // The paywall's two pending outcomes (billing Phase 2) shipped in English
-      // first, so no installable version reaches one with nothing to show; the
-      // localization pass translates them.
-      'paywall.purchasePendingApproval': ['de', 'es', 'fr', 'it', 'pl', 'pt-BR', 'pt-PT', 'uk'],
-      'paywall.purchaseUnconfirmed': ['de', 'es', 'fr', 'it', 'pl', 'pt-BR', 'pt-PT', 'uk'],
-    }
+    // Empty: nothing ships in English today. Add a key here, with the
+    // languages still waiting, when one does.
+    const UNTRANSLATED: Record<string, string[]> = {}
     const get = (lng: string, key: string): unknown =>
       key.split('.').reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], bundles[lng])
 
-    it.each(Object.keys(UNTRANSLATED))('%s names exactly the languages still in English', (key) => {
+    // One test over the entries rather than it.each, so the suite still holds a
+    // test while the list is empty.
+    it('each entry names exactly the languages still in English', () => {
+      for (const key of Object.keys(UNTRANSLATED)) expectUntranslated(key)
+    })
+    function expectUntranslated(key: string) {
       expect(get('en', key), `${key} is not in en; drop it from UNTRANSLATED`).toBeTypeOf('string')
       const stillEnglish = TRANSLATED.filter((lng) => get(lng, key) === get('en', key)).sort()
       expect(
@@ -342,7 +343,7 @@ describe('locale bundles', () => {
           'a language listed that does not ship is a typo.',
       ).toEqual([...UNTRANSLATED[key]].sort())
       expect(UNTRANSLATED[key].length, `${key} is translated everywhere; drop it from UNTRANSLATED`).toBeGreaterThan(0)
-    })
+    }
   })
 
   /**
