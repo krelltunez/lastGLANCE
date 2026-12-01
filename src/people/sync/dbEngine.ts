@@ -24,7 +24,8 @@ import { getDeviceId } from '@/sync/deviceId'
 import { DB_ROOT_KEY_HOOKS } from '@/sync/nativeKeyHooks'
 import { shellFetchImpl } from '@/sync/shellFetch'
 import { isPeopleVaultSyncEnabled } from '../vaultSync'
-import { deletePeopleRow, getLocalPeopleEntity, notifyPeopleApplied, upsertPeopleEntity } from './apply'
+import { deletePeopleRow, getLocalPeopleEntity, upsertPeopleEntity } from './apply'
+import { createCoalescedNotify } from '@/sync/coalescedNotify'
 import type { SyncPeopleEntity } from './types'
 import { cycleWithLauncherRepair, markChangedSince } from '@/sync/launcherWritesRepair'
 
@@ -43,9 +44,14 @@ export function isPeopleEntity(entity: unknown): entity is SyncPeopleEntity {
   return !!entity && typeof entity === 'object' && KINDS.has((entity as { kind?: string }).kind ?? '')
 }
 
+// The pull applies one row at a time; one refresh per row made every People
+// view reload its tables per row (src/sync/coalescedNotify.ts). Flushed when a
+// cycle ends.
+const peopleAppliedNotifier = createCoalescedNotify(['lg:people-changed'], 5000)
+
 export async function applyRemotePeopleEntity(_entityId: string, entity: unknown): Promise<void> {
   if (!isPeopleEntity(entity)) return
-  if (await upsertPeopleEntity(entity)) notifyPeopleApplied()
+  if (await upsertPeopleEntity(entity)) peopleAppliedNotifier.notify()
 }
 
 export async function applyRemotePeopleDelete(entityId: string): Promise<void> {
@@ -54,7 +60,7 @@ export async function applyRemotePeopleDelete(entityId: string): Promise<void> {
     await db.peopleTombstones.put({ id: entityId, deleted_at: deletedAt })
     await deletePeopleRow(entityId, deletedAt)
   })
-  notifyPeopleApplied()
+  peopleAppliedNotifier.notify()
 }
 
 export function getPeopleEntityLastModified(entity: unknown): string | undefined {
@@ -146,7 +152,11 @@ export function createPeopleDbEngine(callbacks: PeopleDbEngineCallbacks = {}): D
         }
       }
     }
-    return cycleWithLauncherRepair(engine, runCycle, LAUNCHER_REPAIR_FLAG, () => markPeopleLauncherRepairDirty(engine))
+    try {
+      return await cycleWithLauncherRepair(engine, runCycle, LAUNCHER_REPAIR_FLAG, () => markPeopleLauncherRepairDirty(engine))
+    } finally {
+      peopleAppliedNotifier.flush()
+    }
   }
 
   return { ...engine, dbSyncCycle, sync: dbSyncCycle }

@@ -27,10 +27,12 @@ import {
   removeDeferredCompletion,
   removeDeferredCompletionsForChore,
   getDeferredCompletions,
+  getDeferredCompletionsForChore,
 } from './deferredCompletions'
 import { cycleWithLauncherRepair, markChangedSince } from './launcherWritesRepair'
 import { applyLaterChoreFields, laterChoreFields, unknownChoreFields, withUnknownFields } from './choreFields'
 import { markDirty } from './dirtyTracker'
+import { createCoalescedNotify } from './coalescedNotify'
 
 const APP_ID = 'lastglance'
 const CRYPTO_DB_NAME = 'lastglance-crypto'
@@ -336,7 +338,10 @@ async function applyChore(chore: SyncChore): Promise<void> {
     // The chore is now present, so any completion events parked waiting on it can
     // be applied. Chains correctly when this chore itself was drained after its
     // category landed (applyCategory → drainDeferredChores → applyChore → here).
-    await drainDeferredCompletions()
+    // Only this chore's: draining the whole buffer here cost one query per parked
+    // completion per applied chore, which made a first sync quadratic. Anything
+    // else that became applicable is caught by the full drain after each cycle.
+    await drainDeferredCompletions(chore.id)
   }
 }
 
@@ -354,8 +359,13 @@ async function drainDeferredChores(): Promise<void> {
   }
 }
 
-async function applyCompletionEvent(evt: SyncCompletionEvent): Promise<void> {
+// Resolves true when it changed the local table. Completion events ride the
+// engine's insert-only path, so every pull re-applies them unconditionally,
+// and a first sync pulls back each one this device just pushed: those echoes
+// change nothing and must not refresh the UI (see notifyApplied).
+async function applyCompletionEvent(evt: SyncCompletionEvent): Promise<boolean> {
   let skipped = false
+  let changed = false
   await db.transaction('rw', db.completionEvents, db.chores, async () => {
     // Events are immutable EXCEPT the note, which updateCompletionNote edits
     // after the fact (bumping updated_at). If we already hold the event, adopt
@@ -367,6 +377,7 @@ async function applyCompletionEvent(evt: SyncCompletionEvent): Promise<void> {
       const localUpdated = existing.updated_at ?? existing.completed_at
       if (new Date(incomingUpdated).getTime() > new Date(localUpdated).getTime()) {
         await db.completionEvents.update(existing.id!, { note: evt.note, updated_at: incomingUpdated })
+        changed = true
       }
       return
     }
@@ -388,21 +399,23 @@ async function applyCompletionEvent(evt: SyncCompletionEvent): Promise<void> {
       source: evt.source,
       completed_by_user_sync_id: evt.completedByUserSyncId ?? null,
     } as CompletionEvent)
+    changed = true
   })
   // Buffer the event when skipped; clear it from the buffer once applied/present.
   if (skipped) addDeferredCompletion(evt)
   else removeDeferredCompletion(evt.id)
+  return changed
 }
 
-// Re-apply parked completions whose chore is now present locally. Called after a
-// chore is applied. applyCompletionEvent removes each from the buffer on success
+// Re-apply parked completions whose chore is now present locally: one chore's
+// after that chore is applied, all of them after each cycle. applyCompletionEvent removes each from the buffer on success
 // and re-parks any that still cannot resolve, so this is safe to call repeatedly.
-async function drainDeferredCompletions(): Promise<void> {
-  const deferred = getDeferredCompletions()
+async function drainDeferredCompletions(choreSyncId?: string): Promise<void> {
+  const deferred = choreSyncId ? getDeferredCompletionsForChore(choreSyncId) : getDeferredCompletions()
   if (deferred.length === 0) return
   for (const evt of deferred) {
     const chore = await db.chores.where('sync_id').equals(evt.choreSyncId).first()
-    if (chore) await applyCompletionEvent(evt)
+    if (chore && await applyCompletionEvent(evt)) notifyApplied()
   }
 }
 
@@ -426,7 +439,7 @@ export async function applyRemoteEntity(_entityId: string, entity: unknown): Pro
       await applyChore(entity as SyncChore)
       break
     case 'completionEvent':
-      await applyCompletionEvent(entity as SyncCompletionEvent)
+      if (!(await applyCompletionEvent(entity as SyncCompletionEvent))) return
       break
     case 'user':
       await applyUser(entity as SyncUser)
@@ -469,10 +482,17 @@ export async function applyRemoteDelete(entityId: string): Promise<void> {
 }
 
 // Mirror applyPayload's UI refresh signal so views update after a remote apply.
+// Coalesced (src/sync/coalescedNotify.ts): a pull applies rows one at a time,
+// and a per-row dispatch made every listener reload its tables per row.
+const appliedNotifier = createCoalescedNotify(['lg:sync-applied', 'lg:chore-logged'], 5000)
+
 function notifyApplied(): void {
-  if (typeof window === 'undefined') return
-  window.dispatchEvent(new CustomEvent('lg:sync-applied'))
-  window.dispatchEvent(new CustomEvent('lg:chore-logged'))
+  appliedNotifier.notify()
+}
+
+// Sends a pending refresh now. The cycle calls it when it ends; exported for tests.
+export function flushAppliedNotifications(): void {
+  appliedNotifier.flush()
 }
 
 // ── Engine construction ──────────────────────────────────────────────────────
@@ -697,15 +717,28 @@ export function createDbEngine(callbacks: DbEngineCallbacks = {}): DbSyncEngine 
     // The engine's own dbSyncCycle fires config.onRowsSkipped for any quarantined
     // rows and resolves to { applied, skipped, skippedEntityIds }; pass that result
     // straight through so callers can surface the per-cycle skip count.
-    const result = await cycleWithLauncherRepair(engine, runCycle, LAUNCHER_REPAIR_FLAG, () => markLauncherRepairDirty(engine))
-    // A pull may have skipped already-present rows under last-writer-wins, so run
-    // the repair after every cycle too; refresh the UI when it links anything.
     try {
-      if ((await resolveCategoryParents()) > 0) notifyApplied()
-    } catch (err) {
-      console.warn('[lastglance] category parent repair failed:', err)
+      const result = await cycleWithLauncherRepair(engine, runCycle, LAUNCHER_REPAIR_FLAG, () => markLauncherRepairDirty(engine))
+      // A pull may have skipped already-present rows under last-writer-wins, so run
+      // the repair after every cycle too; refresh the UI when it links anything.
+      try {
+        if ((await resolveCategoryParents()) > 0) notifyApplied()
+      } catch (err) {
+        console.warn('[lastglance] category parent repair failed:', err)
+      }
+      // A parked completion whose chore arrived some other way (the file road,
+      // a local create) is applied here, once per cycle; applyChore drains only
+      // its own chore's.
+      try {
+        await drainDeferredCompletions()
+      } catch (err) {
+        console.warn('[lastglance] deferred completion drain failed:', err)
+      }
+      return result
+    } finally {
+      // The cycle is done: the UI catches up now, not a coalescing delay later.
+      flushAppliedNotifications()
     }
-    return result
   }
 
   return { ...engine, dbSyncCycle, sync: dbSyncCycle }

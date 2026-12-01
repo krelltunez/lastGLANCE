@@ -9,6 +9,7 @@ import {
   markAllLocalEntitiesDirty,
   createDbEngine,
   resolveCategoryParents,
+  flushAppliedNotifications,
 } from './dbEngine'
 import { getDeferredChores } from './deferredChores'
 import { getDeferredCompletions } from './deferredCompletions'
@@ -408,6 +409,62 @@ describe('applyRemoteEntity completion before its chore', () => {
     expect(landedEvent).toBeTruthy()
     expect(landedEvent!.chore_id).toBe(landedChore!.id)
     expect(getDeferredCompletions().map(e => e.id)).not.toContain(EEVENT_ID)
+  })
+})
+
+describe('UI refresh while a pull applies rows', () => {
+  // A first sync pulls back every completion this device just pushed, and
+  // completions take the insert-only path, so each is re-applied. Each apply
+  // used to fire the refresh events, and every listener reloaded its tables per
+  // row: thousands of reloads kept the cycle running for minutes ("Sync now"
+  // disabled, "Last synced: never") and kept the header heatmap blank.
+  const RCAT_ID = 'dddddddd-dddd-dddd-dddd-dddddddddddd'
+  const RCHORE_ID = 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee'
+  const events: string[] = []
+  const originalWindow = (globalThis as { window?: unknown }).window
+
+  beforeAll(async () => {
+    const target = new EventTarget()
+    for (const name of ['lg:sync-applied', 'lg:chore-logged']) target.addEventListener(name, () => events.push(name))
+    ;(globalThis as { window?: unknown }).window = target
+    await applyRemoteEntity(RCAT_ID, {
+      id: RCAT_ID, name: 'Shed', sortOrder: 8, icon: 'Home',
+      parentId: null, assignedUserSyncIds: [], updatedAt: '2026-07-01T00:00:00.000Z',
+    } satisfies SyncCategory)
+    await applyRemoteEntity(RCHORE_ID, {
+      id: RCHORE_ID, name: 'Oil hinges', categorySyncId: RCAT_ID, sortOrder: 0,
+      targetCadenceDays: 90, notifyWhenOverdue: false, autoScheduleToDayglance: false,
+      preferredScheduleBehavior: null, seasonalStart: null, seasonalEnd: null,
+      details: null, icon: 'Wrench', assignedUserSyncIds: [],
+      createdAt: '2026-07-01T00:00:00.000Z', updatedAt: '2026-07-01T00:00:00.000Z',
+    } satisfies SyncChore)
+    flushAppliedNotifications()
+    events.length = 0
+  })
+
+  afterAll(() => { (globalThis as { window?: unknown }).window = originalWindow })
+
+  const completion = (n: number): SyncCompletionEvent => ({
+    id: `ffffffff-ffff-ffff-ffff-${String(n).padStart(12, '0')}`,
+    choreSyncId: RCHORE_ID, completedAt: `2026-07-02T00:00:${String(n).padStart(2, '0')}.000Z`,
+    note: null, source: 'manual', completedByUserSyncId: null,
+  })
+
+  it('coalesces the refresh for many applied rows into one', async () => {
+    for (let n = 0; n < 20; n++) await applyRemoteEntity(completion(n).id, completion(n))
+    expect(events).toEqual([])
+    flushAppliedNotifications()
+    expect(events).toEqual(['lg:sync-applied', 'lg:chore-logged'])
+    expect(await db.completionEvents.where('chore_id').equals(
+      (await db.chores.where('sync_id').equals(RCHORE_ID).first())!.id,
+    ).count()).toBe(20)
+  })
+
+  it('does not refresh for completions this device already holds', async () => {
+    events.length = 0
+    for (let n = 0; n < 20; n++) await applyRemoteEntity(completion(n).id, completion(n))
+    flushAppliedNotifications()
+    expect(events).toEqual([])
   })
 })
 
