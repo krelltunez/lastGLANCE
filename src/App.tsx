@@ -69,10 +69,12 @@ import { registerPeopleDbEngine } from '@/people/sync/dirtyTracker'
 import { createRosterDbEngine } from '@/multiuser/rosterVault'
 import { registerRosterDbEngine } from '@/multiuser/rosterDirtyTracker'
 import { registerDbEngine } from '@/sync/dirtyTracker'
-import { isVaultEnabled } from '@/sync/vaultConfig'
+import { getVaultConfig, isVaultEnabled } from '@/sync/vaultConfig'
 import { applyStatusBarTheme, initFullScreenInLandscape } from '@/native/statusBar'
 import { desktopBridge } from '@/native/desktop'
 import { hasDbRootKey, initDbRootKey, getSyncPassphrase } from '@glance-apps/sync'
+import { checkVaultPassphrase } from '@/sync/vaultPassphraseCheck'
+import { shellFetchImpl } from '@/sync/shellFetch'
 import type { SyncEngine, SyncStatus, DbSyncEngine, SyncErrorCode } from '@glance-apps/sync'
 import { syncSharedUsers, syncSharedUsersViaDirectAccess, type SyncSharedUsersResult } from '@/multiuser/sharedUsers'
 import { getUsersPath, getMultiUserEnabled } from '@/multiuser/settings'
@@ -1131,21 +1133,28 @@ function AppInner() {
       {showPassphrase && (
         <PassphraseModal
           onSubmit={async (passphrase) => {
+            // With the vault on and no key yet, check the entry against the
+            // account's key verifier BEFORE anything is derived, cached or
+            // pushed (src/sync/vaultPassphraseCheck.ts). A wrong one keeps the
+            // prompt open with the reason instead of closing on nothing.
+            const vaultCfg = getVaultConfig()
+            if (dbEngineRef.current && vaultCfg && !hasDbRootKey()) {
+              const verdict = await checkVaultPassphrase(passphrase, vaultCfg, { fetchImpl: shellFetchImpl() })
+              if (verdict === 'mismatch') throw new Error(i18n.t('sync.errors.KEY_MISMATCH'))
+            }
             await setupEncryptionKey(passphrase, CRYPTO_CONFIG)
             setShowPassphrase(false)
             if (engineRef.current) {
               const eng = engineRef.current
               ensureSyncFolder(eng).then(() => eng.sync()).catch(() => {/* errors surfaced via onError */})
             }
-            // The DB engine derives its root key from the same passphrase (now
-            // cached in the sync session). ensureRootKey fetches or registers the
-            // per-account salt with the vault automatically on first use.
-            const dbEng = dbEngineRef.current
-            if (dbEng) {
-              dbEng.ensureRootKey()
-                .then(() => dbEng.dbSyncCycle())
-                .catch((err) => console.warn('[lastglance] vault root key setup failed:', err))
-            }
+            // The vault engines derive their root key from the same passphrase
+            // (now cached in the sync session); the cycle's ensureRootKey fetches
+            // or registers the per-account salt on first use. Run the cycles, not
+            // ensureRootKey alone: a failure there was only logged to the console,
+            // while the cycle reports it through onError (toast, Cloud Sync panel).
+            runDbSync()
+            runPeopleSync()
             // The folder's envelope, if that is what asked: read it now with the passphrase.
             void runDirectAccessSync()
           }}
