@@ -99,7 +99,7 @@ parts, `1.0.1.0`) and `version` in `stream-deck-plugin/package.json` before
 tagging. To publish it on the Elgato Marketplace, a manual step:
 
 1. Download the `.streamDeckPlugin` from the release and install it on a Mac or
-   PC with Stream Deck 6.5 or later; check a Chore key against the running app.
+   PC with Stream Deck 7.1 or later; check a Chore key against the running app.
 2. Submit it at the Elgato Marketplace's maker portal as a new version of
    lastGLANCE, with the release notes (no em dashes) and, for a new action,
    screenshots of its keys.

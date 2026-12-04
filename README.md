@@ -382,7 +382,7 @@ network.
   [docs/mcp-tools-reference.md](docs/mcp-tools-reference.md).
 - **Stream Deck.** Turn it on, then install
   `com.lastglance.streamdeck.streamDeckPlugin` from
-  [Releases](../../releases) (Stream Deck 6.5 or later). Seven actions: a chosen
+  [Releases](../../releases) (Stream Deck 7.1 or later). Seven actions: a chosen
   **Chore** (how long since and when it's due, in turn; press to mark done),
   **Due** and **Pinned** (one chore at a time; tap for the next, hold to mark
   done), **Soon** (how many are due), **Reach out**, **Coming up** and **Add

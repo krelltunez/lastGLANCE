@@ -301,7 +301,7 @@ rollup imports it, as dayGLANCE's does), version 1:
 
 ### 6.3 The plugin
 
-`stream-deck-plugin/` in this repo, `@elgato/streamdeck` v2 (SDK 2, Node 20),
+`stream-deck-plugin/` in this repo, `@elgato/streamdeck` v3 (SDK 2, Node 20; Stream Deck 7.1 or later),
 UUID `com.lastglance.streamdeck`, its own `package.json` and lockfile. Keys are
 drawn as SVG, 144×144 on a key and 200×100 on the Stream Deck + touch strip
 (`src/render.ts`); what each key shows is a pure function of the app's

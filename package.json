@@ -34,14 +34,15 @@
     "build:electron:release": "npm run build:electron -- --publish never",
     "build:electron:mas": "LASTGLANCE_MAS_BUILD=1 npm run build:electron:renderer && npm run build:electron:main && LASTGLANCE_APP_ID=com.lastglance electron-builder --config electron-builder.config.cjs --mac mas --universal --publish never",
     "build:electron:dir": "npm run build:electron:renderer && npm run build:electron:main && electron-builder --config electron-builder.config.cjs --dir --publish never",
-    "test:electron-smoke": "node e2e/electron-smoke.mjs"
+    "test:electron-smoke": "node e2e/electron-smoke.mjs",
+    "audit": "node scripts/audit-check.mjs"
   },
   "dependencies": {
-    "@capacitor/android": "^8.4.0",
+    "@capacitor/android": "^8.5.3",
     "@capacitor/app": "^8.1.1",
-    "@capacitor/core": "^8.4.0",
+    "@capacitor/core": "^8.5.3",
     "@capacitor/filesystem": "^8.1.2",
-    "@capacitor/ios": "^8.4.0",
+    "@capacitor/ios": "^8.5.3",
     "@capacitor/local-notifications": "^8.2.0",
     "@capacitor/share": "^8.0.1",
     "@capacitor/status-bar": "^8.0.2",
@@ -53,19 +54,20 @@
     "@modelcontextprotocol/server": "2.3.1",
     "dayjs": "^1.11.13",
     "dexie": "^4.4.2",
+    "hono": "^4.13.18",
     "i18next": "^26.3.1",
     "i18next-browser-languagedetector": "^8.2.1",
-    "i18next-http-backend": "^4.0.0",
+    "i18next-http-backend": "^4.1.2",
     "lucide-react": "1.31.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-i18next": "^17.0.8",
-    "ws": "8.18.3",
+    "ws": "8.23.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
-    "@capacitor/cli": "^8.4.0",
+    "@capacitor/cli": "^8.5.3",
     "@electron/notarize": "^3.1.2",
     "@eslint/js": "^9.39.4",
     "@glance-apps/mcp-bridge": "0.2.0",
@@ -92,13 +94,13 @@
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.62.0",
-    "vite": "^6.3.4",
+    "vite": "^6.4.6",
     "vite-plugin-pwa": "^0.21.1",
-    "vitest": "^4.1.7"
+    "vitest": "^4.1.12"
   },
   "overrides": {
-    "sharp": "^0.35.3",
-    "tar": "^7.5.22",
+    "sharp": "^0.35.6",
+    "tar": "^7.5.24",
     "uuid": "^11.1.1",
     "replace": {
       "minimatch": "^3.1.5"
@@ -115,7 +117,20 @@
     },
     "rimraf": {
       "glob": "^13.0.0"
-    }
+    },
+    "@hono/node-server": ">=2.1.6",
+    "cross-spawn": "^7.1.2",
+    "terser": "^5.51.4",
+    "fast-uri@3": "^3.1.9",
+    "js-yaml@4": "^4.3.2",
+    "source-map-js": "^1.2.2",
+    "serialize-javascript": ">=7.1.3",
+    "brace-expansion@1": "^1.1.21",
+    "@xmldom/xmldom@0.9": "^0.9.12",
+    "svgo@2": "^2.8.4",
+    "postcss-selector-parser@6": "^6.1.6",
+    "brace-expansion@2": "^2.1.7",
+    "brace-expansion@5": "^5.0.12"
   },
   "electronmon": {
     "patterns": [
