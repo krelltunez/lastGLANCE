@@ -2,7 +2,7 @@
 // and drawing a key or a touch strip. The Stream Deck glue lives here and in
 // actions/; what the keys show is keys.ts, how they look is render.ts.
 import WebSocket from 'ws';
-import streamDeck, { type DialAction, type KeyAction } from '@elgato/streamdeck';
+import streamDeck, { type Action } from '@elgato/streamdeck';
 import type { JsonObject } from '@elgato/utils';
 import { createConnection, type CommandOutcome } from './connection';
 import { iconMarkup, type IconTable } from './icons';
@@ -17,22 +17,23 @@ export const connection = createConnection({
 
 const icons = table as IconTable;
 
-/** Draw a view on a key, or on a dial's touch strip. */
-export async function draw(action: KeyAction<JsonObject> | DialAction<JsonObject>, view: KeyView): Promise<void> {
+/** Draw a view on a key, or on a dial's touch strip. No action is declared for a
+ * Neo Infobar (the manifest's Controllers), so nothing is drawn on one. */
+export async function draw<S extends JsonObject>(action: Action<S>, view: KeyView): Promise<void> {
   const markup = iconMarkup(icons, view.icon) ?? (view.icon ? iconMarkup(icons, 'CircleCheck') : null);
   if (action.isDial()) {
     await action.setFeedback({ canvas: renderStrip(view, markup) });
-  } else {
+  } else if (action.isKey()) {
     await action.setImage(renderKey(view, markup));
     await action.setTitle('');
   }
 }
 
 /** Stream Deck's own feedback for a command: a tick when it worked (or was already done), a warning otherwise. */
-export async function acknowledge(action: KeyAction<JsonObject> | DialAction<JsonObject>, outcome: CommandOutcome): Promise<void> {
+export async function acknowledge<S extends JsonObject>(action: Action<S>, outcome: CommandOutcome): Promise<void> {
   const fine = outcome?.ok === true || outcome?.reason === 'too_soon';
   if (fine && action.isKey()) await action.showOk();
-  else if (!fine) await action.showAlert();
+  else if (!fine && (action.isKey() || action.isDial())) await action.showAlert();
 }
 
 /** Run an async handler, logging instead of letting a rejection end the plugin. */

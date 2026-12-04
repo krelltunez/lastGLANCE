@@ -13,12 +13,12 @@
     "pack": "streamdeck pack com.lastglance.streamdeck.sdPlugin --output dist --force"
   },
   "dependencies": {
-    "@elgato/streamdeck": "2.1.2",
+    "@elgato/streamdeck": "3.0.7",
     "ws": "8.23.1"
   },
   "devDependencies": {
-    "@elgato/cli": "1.10.4",
-    "@elgato/utils": "0.6.0",
+    "@elgato/cli": "1.10.6",
+    "@elgato/utils": "0.7.1",
     "@rollup/plugin-commonjs": "29.0.3",
     "@rollup/plugin-json": "6.1.0",
     "@rollup/plugin-node-resolve": "16.0.3",
