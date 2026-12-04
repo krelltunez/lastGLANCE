@@ -37,11 +37,11 @@
     "test:electron-smoke": "node e2e/electron-smoke.mjs"
   },
   "dependencies": {
-    "@capacitor/android": "^8.4.0",
+    "@capacitor/android": "^8.5.3",
     "@capacitor/app": "^8.1.1",
-    "@capacitor/core": "^8.4.0",
+    "@capacitor/core": "^8.5.3",
     "@capacitor/filesystem": "^8.1.2",
-    "@capacitor/ios": "^8.4.0",
+    "@capacitor/ios": "^8.5.3",
     "@capacitor/local-notifications": "^8.2.0",
     "@capacitor/share": "^8.0.1",
     "@capacitor/status-bar": "^8.0.2",
@@ -55,7 +55,7 @@
     "dexie": "^4.4.2",
     "i18next": "^26.3.1",
     "i18next-browser-languagedetector": "^8.2.1",
-    "i18next-http-backend": "^4.0.0",
+    "i18next-http-backend": "^4.1.2",
     "lucide-react": "1.31.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
@@ -65,7 +65,7 @@
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",
-    "@capacitor/cli": "^8.4.0",
+    "@capacitor/cli": "^8.5.3",
     "@electron/notarize": "^3.1.2",
     "@eslint/js": "^9.39.4",
     "@glance-apps/mcp-bridge": "0.2.0",
