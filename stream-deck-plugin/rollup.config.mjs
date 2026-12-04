@@ -23,6 +23,13 @@ export default {
   onwarn(warning, warn) {
     // ws's optional native accelerators are not installed, by design.
     if (warning.code === 'UNRESOLVED_IMPORT' && /bufferutil|utf-8-validate/.test(warning.message)) return;
+    // zod's own source trips two warnings that say nothing about this plugin:
+    // a pure-call annotation Rollup cannot place (it drops the comment, which
+    // costs only tree-shaking), and the core.js <-> util.js cycle inside zod.
+    // Only those, only from zod: the same codes from any other file still show.
+    const inZod = (id) => /[\\/]node_modules[\\/]zod[\\/]/.test(id ?? '');
+    if (warning.code === 'INVALID_ANNOTATION' && inZod(warning.id)) return;
+    if (warning.code === 'CIRCULAR_DEPENDENCY' && (warning.ids ?? []).every(inZod)) return;
     warn(warning);
   },
 };

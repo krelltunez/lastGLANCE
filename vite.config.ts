@@ -11,6 +11,14 @@ import type { IncomingMessage, ServerResponse } from 'http'
 const { version } = JSON.parse(readFileSync('./package.json', 'utf-8'))
 const buildTime = new Date().toISOString()
 
+// Workbox precaches no file larger than this (its own default, written out
+// here), and a chunk over it silently drops out of the offline copy. That,
+// not Vite's generic 500 kB download hint, is the size that matters for this
+// app: the bundle is precached by the service worker and loaded from disk in
+// the native and desktop shells. So the chunk-size warning fires at the same
+// line (Vite counts it in units of 1000 bytes).
+const PRECACHE_MAX_BYTES = 2 * 1024 * 1024
+
 // Dev-only middleware that replicates the WebDAV proxy sidecar.
 // In production (Docker) the real sidecar (server.js + nginx) handles this.
 function webdavProxyPlugin(): Plugin {
@@ -112,6 +120,7 @@ export default defineConfig(({ mode }) => ({
     __MAS_BUILD__: JSON.stringify(process.env.LASTGLANCE_MAS_BUILD === '1'),
     __BUILD_TIME__: JSON.stringify(buildTime),
   },
+  build: { chunkSizeWarningLimit: PRECACHE_MAX_BYTES / 1000 },
   plugins: [
     webdavProxyPlugin(),
     react(),
@@ -127,6 +136,7 @@ export default defineConfig(({ mode }) => ({
         'icons/*.png',
       ],
       workbox: {
+        maximumFileSizeToCacheInBytes: PRECACHE_MAX_BYTES,
         // Include json so the i18next locale files (public/locales/**/*.json,
         // loaded at runtime over HTTP) are precached with the rest of the app
         // shell. Without this they are neither precached nor runtime-cached, so
