@@ -109,14 +109,14 @@
       "conventional-changelog": "^8.1.1"
     },
     "workbox-build": {
-      "glob": "^13.0.0",
+      "glob": "^14.0.6",
       "source-map": "^0.8.0",
       "source-map-support": {
         "source-map": "^0.6.1"
       }
     },
     "rimraf": {
-      "glob": "^13.0.0"
+      "glob": "^14.0.6"
     },
     "@hono/node-server": ">=2.1.6",
     "cross-spawn": "^7.1.2",
@@ -130,7 +130,9 @@
     "svgo@2": "^2.8.4",
     "postcss-selector-parser@6": "^6.1.6",
     "brace-expansion@2": "^2.1.7",
-    "brace-expansion@5": "^5.0.12"
+    "brace-expansion@5": "^5.0.12",
+    "minimatch@9": "^11.0.10",
+    "minimatch@10": "^11.0.10"
   },
   "electronmon": {
     "patterns": [
