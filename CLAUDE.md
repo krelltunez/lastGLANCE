@@ -19,6 +19,12 @@ Working notes for AI-assisted sessions in this repo.
 - Play listing is FREE (locked by Google; cannot become paid). Monetization is
   in-app via Play Billing. The GitHub sideload APK ships without the paywall
   (dayGLANCE-style split).
+- `npm run audit` (CI runs it before lint): `npm audit` over the app's and the
+  Stream Deck plugin's lockfiles, failing on any advisory not yet fixed or
+  triaged in `scripts/audit-check.mjs` (copied from dayGLANCE's). Fix in range
+  or with an `overrides` entry first; an ACK entry needs a reason and a review
+  date. npm 10 crashes (`reading 'edgesOut'`) resolving some changes to this
+  tree; `npx npm@11 install` writes the same lockfile format without it.
 - Release builds intentionally keep `minifyEnabled false` — do NOT enable R8 or
   `shrinkResources` (decided 2026-07). The native shell is thin (all product
   logic is JS assets R8 never touches, so obfuscation buys ~nothing), Capacitor
