@@ -53,6 +53,7 @@
     "@modelcontextprotocol/server": "2.3.1",
     "dayjs": "^1.11.13",
     "dexie": "^4.4.2",
+    "hono": "^4.13.18",
     "i18next": "^26.3.1",
     "i18next-browser-languagedetector": "^8.2.1",
     "i18next-http-backend": "^4.1.2",
@@ -60,7 +61,7 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-i18next": "^17.0.8",
-    "ws": "8.18.3",
+    "ws": "8.23.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -115,7 +116,8 @@
     },
     "rimraf": {
       "glob": "^13.0.0"
-    }
+    },
+    "@hono/node-server": ">=2.1.6"
   },
   "electronmon": {
     "patterns": [

@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "@elgato/streamdeck": "2.1.2",
-    "ws": "8.18.3"
+    "ws": "8.23.1"
   },
   "devDependencies": {
     "@elgato/cli": "1.10.4",
