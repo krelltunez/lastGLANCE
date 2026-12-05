@@ -12,7 +12,9 @@
 // canonicalName picks, and every other name gets a one-line resource alias to it,
 // so a lookup by any name finds the icon without carrying the file twice.
 //
-// Run: node scripts/gen-lucide-drawables.mjs
+// Run: npm run gen:icons. svg2vectordrawable is not a dependency: it needs
+// svgo 2 and a CLI parser that npm reports as deprecated on every install,
+// so the script installs it (without saving) for the run that uses it.
 // Output: android/app/src/main/res/drawable/ic_lucide_*.xml
 //         android/app/src/main/res/values/lucide_icon_aliases.xml
 

@@ -216,7 +216,7 @@ export async function syncSharedUsersViaDirectAccess(
   if (!changed) { st.pending = null; return result }
 
   // Made here, or relayed.
-  let editedAt = 0
+  let editedAt: number
   try { const v = storage?.getItem(ROSTER_EDIT_KEY); const t = v ? new Date(v).getTime() : NaN; editedAt = Number.isFinite(t) ? t : 0 } catch { editedAt = 0 }
   const baseline = st.lastWrittenAt || previousReadAt
   const ownEdits = editedAt > baseline

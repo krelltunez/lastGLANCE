@@ -103,7 +103,7 @@ export async function enrollWithAccountKey(
     throw new VaultProEnrollError('SERVER_ERROR', `Enrollment failed (status ${status}).`, status)
   }
 
-  let parsed: { credential?: unknown; accountId?: unknown } | null = null
+  let parsed: { credential?: unknown; accountId?: unknown } | null
   try { parsed = JSON.parse(res.body) } catch { parsed = null }
   const credential = parsed?.credential
   const accountId = parsed?.accountId
