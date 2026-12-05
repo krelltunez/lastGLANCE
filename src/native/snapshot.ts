@@ -38,9 +38,9 @@ export interface SnapshotChore {
   ratio: number | null
   color: string | null
   state: ChoreState
-  // Shown in the Pinned widgets: pinned and in season, as in the app's Pinned
-  // row. Absent from snapshots written before pinning; widgets read that as
-  // false. The widgets order pins themselves, the same way collectPinned does.
+  // Shown in the Pinned widgets: pinned (every chore listed is in season), as
+  // in the app's Pinned row. Absent from snapshots written before pinning;
+  // widgets read that as false. The widgets order pins themselves, the same way collectPinned does.
   pinned: boolean
 }
 
@@ -53,6 +53,7 @@ export interface WidgetSnapshot {
   // resolved week start, so the widgets line up with the in-app grid (issue
   // #362). Widgets fall back to the system calendar when it is absent.
   weekStart: number
+  // The chores in season; one out of season is left out, as in the app.
   chores: SnapshotChore[]
   // Added with the People widgets; widgets from before simply ignore it, and
   // the People widgets treat its absence as empty.
@@ -71,7 +72,8 @@ export async function buildSnapshot(): Promise<WidgetSnapshot> {
   // tray and Stream Deck treat a completion made before this time as reflected
   // (electron/trayModel.ts, settledCompletions), and one made during the reads
   // is not in them.
-  const generatedAt = new Date().toISOString()
+  const now = new Date()
+  const generatedAt = now.toISOString()
   const categories = await getCategories()
   const choresByCat = await Promise.all(categories.map(c => getChoresForCategory(c.id)))
   const catName = new Map(categories.map(c => [c.id, c.name]))
@@ -96,6 +98,12 @@ export async function buildSnapshot(): Promise<WidgetSnapshot> {
           continue
         }
       }
+      // Out of season, a chore is not in the app's lists at all
+      // (CategorySection), so it is not in the widgets', the tray's or the
+      // Stream Deck's either, and it counts toward neither overdue nor soon:
+      // "Mow lawn" is not due in December. The launcher's snapshot has the
+      // same rule (launcherSnapshot.ts).
+      if (!isInSeasonalWindow(ch, now)) continue
       const state = choreState(ch.target_cadence_days, ch.elapsed_days)
       if (state === 'overdue') overdue++
       else if (state === 'soon') soon++
@@ -116,7 +124,7 @@ export async function buildSnapshot(): Promise<WidgetSnapshot> {
         ratio: ratio != null ? Math.round(ratio * 100) / 100 : null,
         color: ratio != null ? getCadenceColor(ratio) : null,
         state,
-        pinned: !!ch.pinned && isInSeasonalWindow(ch),
+        pinned: !!ch.pinned,
       })
     }
   }

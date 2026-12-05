@@ -326,6 +326,11 @@ drawn as SVG, 144×144 on a key and 200×100 on the Stream Deck + touch strip
   instants, DST included. The plugin only shortens them. The state also carries
   the pinned chores in the app's order. Both are optional fields of protocol
   version 1: a plugin keeps working against an app from before them.
+- **Out of season is out of sight.** A chore out of its season is left out of
+  the snapshot the keys are drawn from (`src/native/snapshot.ts`), as it is left
+  out of the app's own lists: Due, Pinned and Soon neither show nor count it,
+  and a Chore key set to one reads "Not found" until its season starts again.
+  The widgets and the tray read the same snapshot.
 - **Soon** was called Overview, and keeps its action id
   (`com.lastglance.streamdeck.overview`), so a key already placed keeps working.
 - **Lists on a dial:** Due, Pinned, Reach out and Coming up share one list
