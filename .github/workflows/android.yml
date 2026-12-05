@@ -37,10 +37,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           # The Capacitor CLI (`cap sync`) requires Node 22 or later.
           node-version: 22
@@ -54,7 +54,7 @@ jobs:
         run: npm run build:android
 
       - name: Set up JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: 21
@@ -62,14 +62,14 @@ jobs:
       # Accepts the SDK licences, so the Android Gradle plugin can fetch the
       # platform and build tools compileSdk names.
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           # The default list asks for the legacy `tools` package, which current
           # cmdline-tools no longer carry; AGP fetches the platform it needs.
           packages: platform-tools
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
 
       - name: Build and unit-test
         working-directory: android
@@ -77,7 +77,7 @@ jobs:
 
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: android-test-reports
           path: android/app/build/reports/tests/

@@ -46,13 +46,13 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Select latest Xcode
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
 
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           # The Capacitor CLI (`cap sync`) requires Node 22 or later.
           node-version: 22
@@ -73,7 +73,7 @@ jobs:
       # "already exists in file system" failure; see the script. Cached between
       # runs, keyed on the manifests that name the artifacts.
       - name: Restore the Swift binary artifacts
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/spm-cache/artifacts
           key: spm-artifacts-${{ hashFiles('ios/App/CapApp-SPM/Package.swift', 'ios/App/Packages/*/Package.swift') }}
