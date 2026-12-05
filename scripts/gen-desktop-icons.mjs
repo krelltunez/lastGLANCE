@@ -8,8 +8,9 @@
 //                 full-bleed square, as iOS uses, reads oversized and unrounded
 //                 in the Dock next to every other Mac app.
 //   icon.png      1024px, icon-primary.svg as is (its own ~18% rounding), for
-//                 Windows and Linux, where electron-builder derives the .ico
-//                 and the hicolor PNG set from it.
+//                 Windows, where electron-builder derives the .ico from it.
+//   icons/        icon.png at each size a Linux desktop looks an icon up at
+//                 (16x16.png to 512x512.png).
 //   tray/         the tray icon (section 7): the app icon's rounded square
 //                 around a 3x3 grid with its lit middle column: a 20pt
 //                 mark in the menu bar's 22pt image (dayGLANCE's is 19pt).
@@ -60,6 +61,19 @@ await sharp(Buffer.from(brand('icon-primary.svg')), { density: 72 * (CANVAS / 51
   .png()
   .toFile(path.join(outDir, 'icon.png'))
 
+// Linux: one PNG for each size the hicolor icon theme has a folder for.
+// electron-builder installs a PNG as it is, under hicolor/<its size>/apps, and
+// derives nothing: given only the 1024px icon.png it shipped hicolor/1024x1024,
+// a folder the theme's index does not list, so no menu, dock or window found an
+// icon. The folder is wiped first, so a size dropped here does not linger.
+const LINUX_SIZES = [16, 24, 32, 48, 64, 128, 256, 512]
+const linuxDir = path.join(outDir, 'icons')
+fs.rmSync(linuxDir, { recursive: true, force: true })
+fs.mkdirSync(linuxDir)
+for (const size of LINUX_SIZES) {
+  await sharp(path.join(outDir, 'icon.png')).resize(size, size).png().toFile(path.join(linuxDir, `${size}x${size}.png`))
+}
+
 // The tray mark: the app icon's rounded square around a 3x3 grid whose middle
 // column is lit, as the brand mark's bar, drawn as a 20pt mark in a 22pt
 // image and then scaled and placed by `place`; `scale` is 1 or 2. The
@@ -106,4 +120,4 @@ for (const [scale, suffix] of [[1, ''], [2, '@2x']]) {
     .png().toFile(path.join(trayDir, `tray${suffix}.png`))
 }
 
-console.log('wrote electron/resources/icon-mac.png, icon.png and tray/')
+console.log('wrote electron/resources/icon-mac.png, icon.png, icons/ and tray/')
