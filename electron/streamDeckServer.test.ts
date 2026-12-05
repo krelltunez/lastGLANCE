@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import net from 'node:net';
+import type { AddressInfo } from 'node:net';
 import { WebSocket } from 'ws';
 import { isLoopbackHost, startStreamDeckServer, type StreamDeckServer } from './streamDeckServer';
 import { MAX_FRAME_BYTES, type DeckState } from './deckProtocol';
@@ -11,21 +11,15 @@ import { MAX_FRAME_BYTES, type DeckState } from './deckProtocol';
 
 const STATE: DeckState = { v: 1, type: 'lg:state', at: '2026-11-13T12:00:00.000Z', ready: true, counts: { overdue: 0, soon: 0 }, chores: [], due: [], reachOut: [], comingUp: [] };
 
-function freePort(): Promise<number> {
-  return new Promise((resolve) => {
-    const probe = net.createServer();
-    probe.listen(0, '127.0.0.1', () => { const { port } = probe.address() as net.AddressInfo; probe.close(() => resolve(port)); });
-  });
-}
-
 const servers: StreamDeckServer[] = [];
 afterEach(async () => { await Promise.all(servers.splice(0).map((s) => new Promise<void>((r) => s.close(() => r())))); });
 
 async function start(onCommand = vi.fn(() => ({ ok: true as const })), authTimeoutMs = 300) {
-  const port = await freePort();
-  const srv = startStreamDeckServer({ port, getState: () => STATE, onCommand, authTimeoutMs });
+  // Port 0: the OS picks a free one as it binds, so no other test can take it first.
+  const srv = startStreamDeckServer({ port: 0, getState: () => STATE, onCommand, authTimeoutMs });
   servers.push(srv);
   await new Promise<void>((r) => srv.wss.once('listening', () => r()));
+  const { port } = srv.wss.address() as AddressInfo;
   return { port, srv, onCommand };
 }
 

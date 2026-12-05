@@ -2,6 +2,7 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import net from 'node:net';
+import type http from 'node:http';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 import { createIdempotencyStore, createWriteGate, generateMcpToken, type HostBridge, type WriteGate } from '@glance-apps/mcp-host';
 import { MCP_ENDPOINT_PATH, startMcpServer } from './mcpServer.js';
@@ -56,25 +57,43 @@ function freePort(): Promise<number> {
   });
 }
 
+/**
+ * Starts the listener on a port the OS just handed out. It refuses port 0 by
+ * design (one fixed port, never scanned), so the port is probed first, and
+ * another test can take it before the listener binds. That is a bind error,
+ * not a hang: try again on a fresh port, and fail loudly on anything else.
+ */
+async function listenOnFreePort(listen: (port: number) => http.Server | null): Promise<{ port: number; server: http.Server }> {
+  for (let attempt = 1; ; attempt++) {
+    const port = await freePort();
+    const server = listen(port);
+    if (!server) throw new Error('the listener refused to start');
+    const failure = await new Promise<NodeJS.ErrnoException | null>((resolve) => {
+      server.once('listening', () => resolve(null));
+      server.once('error', resolve);
+    });
+    if (!failure) return { port, server };
+    if (failure.code !== 'EADDRINUSE' || attempt >= 5) throw failure;
+  }
+}
+
 const closers: (() => Promise<void>)[] = [];
 afterEach(async () => { await Promise.all(closers.splice(0).map((c) => c())); });
 
 interface Setup { client: Client; journal: McpJournal; methods: string[]; deps: WriteToolDeps }
 
 async function start(over: Partial<WriteToolDeps> = {}, gate: WriteGate = createWriteGate()): Promise<Setup> {
-  const port = await freePort();
   const { bridge, methods } = pageBridge();
   const journal = createJournal();
   const deps: WriteToolDeps = {
     bridge, gate, store: createIdempotencyStore(), token: () => TOKEN, includeWrites: () => true, includePeople: () => true,
     onWritesDisabled: vi.fn(), journal, onWrite: vi.fn(), ...over,
   };
-  const server = startMcpServer({
-    token: TOKEN, portOverride: port, log: () => {}, logError: () => {},
+  const { port, server } = await listenOnFreePort((p) => startMcpServer({
+    token: TOKEN, portOverride: p, log: () => {}, logError: () => {},
     readDeps: { bridge, now: () => Date.now(), timeZone: () => 'UTC', includePeople: () => false },
     writeDeps: deps,
-  })!;
-  await new Promise<void>((resolve) => server.once('listening', () => resolve()));
+  }));
   const client = new Client({ name: 'lastglance-writes-test', version: '0.0.0' });
   await client.connect(new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${port}${MCP_ENDPOINT_PATH}`), {
     requestInit: { headers: { Authorization: `Bearer ${TOKEN}` } },
