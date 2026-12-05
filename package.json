@@ -1,5 +1,6 @@
 {
   "name": "lastglance",
+  "desktopName": "lastglance.desktop",
   "private": true,
   "license": "MIT",
   "version": "3.3.2",
