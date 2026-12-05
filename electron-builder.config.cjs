@@ -181,6 +181,12 @@ module.exports = {
     category: 'Office',
     description: 'When did you last...? A last-done tracker for the things that matter.',
     icon: 'electron/resources/icon.png',
+    // Names the installed .desktop file for desktopName (package.json,
+    // lastglance.desktop) and writes the same name as StartupWMClass, which is what
+    // Electron gives the running window as its X11 class and Wayland app_id.
+    // Without it StartupWMClass was the productName, which differs in case, so
+    // a desktop could not tie the window to its menu entry.
+    syncDesktopName: true,
     desktop: {
       entry: {
         Keywords: 'chores;tracker;household;habits;people;contacts;journal;',
