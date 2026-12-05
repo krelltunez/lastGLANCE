@@ -451,7 +451,7 @@ function applyShortcut(kind: ShortcutKind, accelerator: string): boolean {
   if (kind === 'popup' && !USE_TRAY_POPUP && accelerator) return false;
   if (accelerator === registeredShortcuts[kind]) return true;
   if (accelerator) {
-    let ok = false;
+    let ok: boolean;
     try { ok = globalShortcut.register(accelerator, shortcutHandlers[kind]); } catch { ok = false; }
     if (!ok) { logStartup(`global shortcut ${accelerator} (${kind}) could not be registered`); return false; }
   }

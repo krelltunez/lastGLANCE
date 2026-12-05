@@ -67,7 +67,7 @@ export async function keyForSalt(saltB64: string | null, deps: KeyDeps = {}): Pr
   const loadCached = deps.loadCached ?? loadDirectAccessIntentsKey
   const storeCached = deps.storeCached ?? storeDirectAccessIntentsKey
   const passphrase = deps.passphrase === undefined ? getSyncPassphrase() : deps.passphrase
-  let cached: DirectAccessKeyRecord | null = null
+  let cached: DirectAccessKeyRecord | null
   try { cached = await loadCached() } catch { cached = null }
   if (cached && cached.saltB64 === saltB64 && cached.key) return cached.key
   if (!passphrase) return null
