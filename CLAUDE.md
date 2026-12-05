@@ -25,6 +25,12 @@ Working notes for AI-assisted sessions in this repo.
   or with an `overrides` entry first; an ACK entry needs a reason and a review
   date. npm 10 crashes (`reading 'edgesOut'`) resolving some changes to this
   tree; `npx npm@11 install` writes the same lockfile format without it.
+- `npm run audit:deprecated` (CI runs it after the audit): asks the registry
+  whether any package version those lockfiles pin is deprecated, failing on one
+  not triaged in `scripts/deprecation-check.mjs` (the same engine in all four
+  GLANCE apps). An install from a warm cache prints no deprecations, so this is
+  where a new one shows up. Move off it first; an ALLOW entry names one exact
+  version, where it comes from, a reason and a review date.
 - Release builds intentionally keep `minifyEnabled false` — do NOT enable R8 or
   `shrinkResources` (decided 2026-07). The native shell is thin (all product
   logic is JS assets R8 never touches, so obfuscation buys ~nothing), Capacitor
