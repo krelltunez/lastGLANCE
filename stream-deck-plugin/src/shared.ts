@@ -5,6 +5,7 @@ import WebSocket from 'ws';
 import streamDeck, { type Action } from '@elgato/streamdeck';
 import type { JsonObject } from '@elgato/utils';
 import { createConnection, type CommandOutcome } from './connection';
+import { LastSent } from './lastSent';
 import { iconMarkup, type IconTable } from './icons';
 import { renderKey, renderStrip } from './render';
 import type { KeyView } from './keys';
@@ -17,15 +18,37 @@ export const connection = createConnection({
 
 const icons = table as IconTable;
 
-/** Draw a view on a key, or on a dial's touch strip. No action is declared for a
- * Neo Infobar (the manifest's Controllers), so nothing is drawn on one. */
+const sent = new LastSent();
+
+/** Forget what a key was last sent, so its next draw is sent whatever it is. */
+export function forgetSent(id: string): void {
+  sent.forget(id);
+}
+
+// A device that is unplugged and plugged in again starts blank (or with the
+// manifest's image): what was sent to it before is no longer on its keys.
+streamDeck.devices.onDeviceDidConnect(() => sent.clear());
+streamDeck.devices.onDeviceDidDisconnect(() => sent.clear());
+
+/** Draw a view on a key, or on a dial's touch strip, unless it is what the key
+ * already shows. No action is declared for a Neo Infobar (the manifest's
+ * Controllers), so nothing is drawn on one. */
 export async function draw<S extends JsonObject>(action: Action<S>, view: KeyView): Promise<void> {
   const markup = iconMarkup(icons, view.icon) ?? (view.icon ? iconMarkup(icons, 'CircleCheck') : null);
-  if (action.isDial()) {
-    await action.setFeedback({ canvas: renderStrip(view, markup) });
-  } else if (action.isKey()) {
-    await action.setImage(renderKey(view, markup));
-    await action.setTitle('');
+  try {
+    if (action.isDial()) {
+      const canvas = renderStrip(view, markup);
+      if (sent.isNew(action.id, canvas)) await action.setFeedback({ canvas });
+    } else if (action.isKey()) {
+      const image = renderKey(view, markup);
+      if (!sent.isNew(action.id, image)) return;
+      await action.setImage(image);
+      await action.setTitle('');
+    }
+  } catch (err) {
+    // Not known to have arrived: the next draw sends it again.
+    sent.forget(action.id);
+    throw err;
   }
 }
 

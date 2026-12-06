@@ -279,6 +279,12 @@ read-only by default, no deletes, a rate limit and undo instead.
   cache (`electron/deckModel.ts`, pure): no new push from the page, no 15-second
   re-render loop. A one-minute tick recomputes the fill ratios from each
   chore's last completion so a key ages while the window is closed.
+- **A key is sent only what changed** (`stream-deck-plugin/src/lastSent.ts`).
+  Every key is redrawn on each state and on the tick, and most of those
+  redraws are the picture it already shows; sending it again is a write over
+  USB for nothing. A key that appears (a page or profile switched to it), a
+  device that comes or goes and a send that failed are drawn whatever they
+  were last sent.
 - **Writes go through `commands.json`**, with a new source `streamdeck`. That is
   what the queue was built for: a press must not be lost if the window is
   closed or the page is busy, and needs no reply.
