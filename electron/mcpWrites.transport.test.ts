@@ -226,7 +226,7 @@ describe('MCP writes', () => {
     expect(await db.completionEvents.count()).toBe(1);
   });
 
-  it('sends a chore to dayGLANCE only with the integration on, and checks start and duration before the page is asked', async () => {
+  it('sends a chore to dayGLANCE only with the integration on, and checks start before the page is asked', async () => {
     const s = await start();
     const id = chore(await call(s.client, 'lastglance_create_chore', { name: 'Mop kitchen', category_id: 'c-home', cadence_days: 14, duration_minutes: 25 })).id as string;
     expect((await call(s.client, 'lastglance_get_chore', { chore_id: id })).structuredContent!.duration_minutes).toBe(25);
@@ -235,18 +235,22 @@ describe('MCP writes', () => {
     expect(errorCode(off)).toBe('not_connected');
     expect(JSON.parse(off.content[0].text).error.message).toContain('dayGLANCE Integration');
     const before = s.methods.length;
-    expect(errorCode(await call(s.client, 'lastglance_send_to_dayglance', { chore_id: id, start: '2026-11-15', duration_minutes: 30 }))).toBe('validation');
-    expect(errorCode(await call(s.client, 'lastglance_send_to_dayglance', { chore_id: id, duration_minutes: 30 }))).toBe('validation');
     expect(errorCode(await call(s.client, 'lastglance_send_to_dayglance', { chore_id: id, start: 'Saturday morning' }))).toBe('validation');
     expect(s.methods.length).toBe(before);
+    // A duration on an all-day or inbox send is the page's to negotiate with
+    // dayGLANCE (intents/capabilities.ts), not a validation error: it goes on
+    // to the page, which refuses here only for want of a transport.
+    expect(errorCode(await call(s.client, 'lastglance_send_to_dayglance', { chore_id: id, start: '2026-11-15', duration_minutes: 30 }))).toBe('not_connected');
+    expect(errorCode(await call(s.client, 'lastglance_send_to_dayglance', { chore_id: id, duration_minutes: 30 }))).toBe('not_connected');
     // Not journaled: nothing in lastGLANCE to undo.
     expect(s.journal.entries().some((e) => e.tool === 'lastglance_send_to_dayglance')).toBe(false);
   });
 
-  it('says in its description that only a timed send carries a duration, and how to move the task', async () => {
+  it('says in its description when an untimed send carries a duration, and how to move the task', async () => {
     const { client } = await start();
     const tool = (await client.listTools()).tools.find((t) => t.name === 'lastglance_send_to_dayglance')!;
-    expect(tool.description).toMatch(/only a timed send carries one/);
+    expect(tool.description).toMatch(/A timed send always carries it/);
+    expect(tool.description).toMatch(/only once every dayGLANCE device takes a length on an untimed task/);
     expect(tool.description).toContain('dayglance_resize_block');
     expect(tool.description).toContain('dayglance_update_task');
     expect(tool.description).toMatch(/never another send/);

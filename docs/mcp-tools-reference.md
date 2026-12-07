@@ -337,20 +337,24 @@ is the chore done here (the same GLANCE intent the app's send uses).
 |---|---|
 | `chore_id` | Required. |
 | `start` | Optional. A local time, `2026-11-15 09:00` (or ISO 8601 with a zone): a timed block. A date, `2026-11-15`: an all-day task. Left out: the dayGLANCE inbox. |
-| `duration_minutes` | Optional, timed sends only: the block's length, 1 to 1440. Default the chore's own `duration_minutes`. |
+| `duration_minutes` | Optional: the task's length, 1 to 1440. Default the chore's own `duration_minutes`. |
 | `idempotency_key` | Optional. |
 
-**Duration only rides a timed send.** The intents schema refuses a duration
-without a time, so an all-day or inbox send takes dayGLANCE's default length
-(30 minutes), and `duration_minutes` with any other `start` is a `validation`
-error. Set the length in dayGLANCE once the task is there:
-`dayglance_resize_block` for a block, `dayglance_update_task` for an inbox
-task. (Untimed sends carrying a duration wait on glance-apps/glance-intents#24.)
+**A timed send always carries the duration; an untimed one only once dayGLANCE
+takes it.** dayGLANCE releases before negotiation refuse a duration without a
+time, so an all-day or inbox send carries one only when every dayGLANCE device
+has announced that it accepts it (glance-apps/glance-intents#24; see
+`src/intents/capabilities.ts`). Until then the send goes without it and takes
+dayGLANCE's default length (30 minutes): the result's `duration_minutes` is
+`null` and a `note` says so. Set the length in dayGLANCE once the task is
+there: `dayglance_resize_block` for a block, `dayglance_update_task` for an
+inbox task.
 
 Returns `chore_id`, `dayglance_task_id` (the id the task gets in dayGLANCE,
 worked out the way dayGLANCE makes it), `pending: true` (the task appears once
 dayGLANCE picks the send up), `placed` (`timed`, `all_day` or `inbox`), `due`,
-`duration_minutes`, and `chore`.
+`duration_minutes` (what went out: `null` when no duration was sent), `note`
+when an asked-for duration could not go, and `chore`.
 
 **Move it with dayGLANCE's tools, by that id; never send again to move it.**
 dayGLANCE keys a sent task on the chore and its `due`: a send with the same

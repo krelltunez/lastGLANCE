@@ -14,7 +14,7 @@
 // device-token auth. This module only owns the intents-specific enablement
 // flag, the TTL/poll cadence, and the app-owned RECEIVE CURSOR.
 
-import { parseSince, formatSince } from '@glance-apps/intents'
+import { INTENT_RETENTION_MS, parseSince, formatSince } from '@glance-apps/intents'
 import { getVaultConfig } from '@/sync/vaultConfig'
 
 const DB_INTENTS_CONFIG_KEY = 'lg_db_intents_config'
@@ -33,11 +33,9 @@ export interface DbIntentsConfig {
   pollIntervalMinutes: number
 }
 
-const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
-
 export const DEFAULT_DB_INTENTS_CONFIG: DbIntentsConfig = {
   enabled: false,
-  ttlMs: THIRTY_DAYS_MS,
+  ttlMs: INTENT_RETENTION_MS,
   pollIntervalMinutes: 15,
 }
 
@@ -49,6 +47,16 @@ export function getDbIntentsConfig(): DbIntentsConfig {
   } catch {
     return { ...DEFAULT_DB_INTENTS_CONFIG }
   }
+}
+
+/**
+ * The TTL each outgoing vault intent gets: the configured one, never under the
+ * package's INTENT_RETENTION_MS. Senders count only devices that announced in
+ * the last half of that (capabilities.ts), which is safe only while every
+ * intent is kept at least that long.
+ */
+export function intentTtlMs(config: DbIntentsConfig = getDbIntentsConfig()): number {
+  return Number.isFinite(config.ttlMs) ? Math.max(config.ttlMs, INTENT_RETENTION_MS) : INTENT_RETENTION_MS
 }
 
 export function saveDbIntentsConfig(config: DbIntentsConfig): void {

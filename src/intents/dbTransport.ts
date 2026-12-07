@@ -22,7 +22,7 @@ import { hasNativeHttp, nativeHttpFetch } from '@/sync/nativeHttp'
 import { getVaultConfig } from '@/sync/vaultConfig'
 import type { ChoreWithLastCompletion } from '@/types'
 import { getIntentsConfig, addActivityEntry } from './config'
-import { getDbIntentsConfig } from './dbConfig'
+import { intentTtlMs } from './dbConfig'
 import { buildCreateEnvelope, IntentsKeyMissingError } from './buildCreateEnvelope'
 
 // Server default list page size. The client never sends fewer; it just keeps
@@ -244,7 +244,7 @@ export async function sendCreateIntent(chore: ChoreWithLastCompletion): Promise<
     // buildIntentRow lifts envelope.event_id to the row's top-level eventId (the
     // server idempotency key) and computes ttlMs from the envelope's emitted_at,
     // so re-sending the same chore produces a byte-identical, idempotent row.
-    const row = buildIntentRow(envelope, { ttlMs: getDbIntentsConfig().ttlMs })
+    const row = buildIntentRow(envelope, { ttlMs: intentTtlMs() })
 
     const result = await postIntentsBatch([row])
     if (!result) return false

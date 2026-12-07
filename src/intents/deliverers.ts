@@ -25,7 +25,7 @@ import type { CreatePayload, IntentEnvelope, OutboundIntentRow } from '@glance-a
 import { INTENTS_KEY_NOT_READY } from './outbox'
 import type { Deliverer, DeliveryResult, OutboxIntent } from './outbox'
 import { getConn, vaultFetch, type VaultConn } from './dbTransport'
-import { getDbIntentsConfig } from './dbConfig'
+import { intentTtlMs } from './dbConfig'
 import { getIntentsConfig, isIntentsConfigured, type IntentsConfig } from './config'
 import { loadVaultIntentsRootKey } from './vaultIntentsKeyStore'
 import { loadIntentsRootKey } from './intentsKeyStore'
@@ -129,7 +129,7 @@ export function createVaultDeliverer(deps: VaultDelivererDeps): Deliverer {
 // Default vault deliverer: always-encrypted, reads the cached vault key slot.
 export const vaultDeliverer: Deliverer = createVaultDeliverer({
   loadRootKey: loadVaultIntentsRootKey,
-  ttlMs: () => getDbIntentsConfig().ttlMs,
+  ttlMs: () => intentTtlMs(),
   send: realVaultSend,
 })
 

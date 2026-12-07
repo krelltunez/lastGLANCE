@@ -83,10 +83,11 @@ describe('reachOutTaskTitle', () => {
     expect(reachOutTaskTitle(t, person({ name: 'B' }))).toBe('people.intents.task.other {"name":"B"}')
   })
 
-  it('builds an all-day task for today keyed to the person', () => {
+  it('builds an all-day task for today keyed to the person, of kind person', () => {
     const p = person({ name: 'Sam', preferred_channel: 'video' })
     expect(reachOutTask(t, p, NOW)).toEqual({
       title: 'people.intents.task.video {"name":"Sam"}', due: '2026-10-14', all_day: true, source_entity_id: p.sync_id,
+      source_entity_kind: 'person',
     })
   })
 })
@@ -107,7 +108,7 @@ describe('today\'s dates', () => {
     expect(found.map(u => u.date)).toEqual([today])
   })
 
-  it('sends one as an all-day item named for the person, keyed to the date and year', () => {
+  it('sends one as an all-day item named for the person, keyed to the date and year, of kind date', () => {
     const sam = person({ name: 'Sam' })
     const [u] = datesToday([date(sam.sync_id, 10, 14, { year: 1986 })], [sam], NOW)
     expect(dateItem(t, u)).toEqual({
@@ -115,6 +116,7 @@ describe('today\'s dates', () => {
       due: '2026-10-14',
       all_day: true,
       source_entity_id: `d-${sam.sync_id}-10-14:2026`,
+      source_entity_kind: 'date',
     })
   })
 })

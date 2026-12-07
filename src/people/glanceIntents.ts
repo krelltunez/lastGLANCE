@@ -65,6 +65,8 @@ export function reachOutTask(t: TFunction, p: PersonWithLastInteraction, now: Da
     due: now.format('YYYY-MM-DD'),
     all_day: true,
     source_entity_id: p.sync_id,
+    // A negotiated field: dropped unless every dayGLANCE device takes it (intents/capabilities.ts).
+    source_entity_kind: 'person',
   }
 }
 
@@ -83,6 +85,7 @@ export function dateItem(t: TFunction, u: UpcomingDate): CreateFields {
     due: u.on.format('YYYY-MM-DD'),
     all_day: true,
     source_entity_id: `${u.date.sync_id}:${u.on.year()}`,
+    source_entity_kind: 'date',
   }
 }
 
