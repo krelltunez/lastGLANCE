@@ -204,9 +204,10 @@ export function registerWriteTools(server: McpServer, deps: WriteToolDeps): void
         'Send a chore to dayGLANCE as a linked task: done there, it is the chore done here, as when the user sends it from ' +
         'the app. Works for any chore, due or not. start places it: a local time "2026-11-15 09:00" (or ISO 8601 with a ' +
         'zone) for a timed block, a date "2026-11-15" for an all-day task, or leave it out for the dayGLANCE inbox. ' +
-        'DURATION: only a timed send carries one, duration_minutes or else the chore\'s own duration_minutes; an all-day ' +
-        'or inbox send gets dayGLANCE\'s default length, so to set it, resize the block with dayglance_resize_block or ' +
-        'set it with dayglance_update_task once it is in dayGLANCE. Returns dayglance_task_id, the id the task gets in ' +
+        'DURATION: duration_minutes, or else the chore\'s own duration_minutes. A timed send always carries it. An all-day ' +
+        'or inbox send carries it only once every dayGLANCE device takes a length on an untimed task; until then it gets ' +
+        'dayGLANCE\'s default length, the result\'s duration_minutes is null and a note says so: set it with ' +
+        'dayglance_resize_block or dayglance_update_task once it is in dayGLANCE. Returns dayglance_task_id, the id the task gets in ' +
         'dayGLANCE, with pending: true: the task appears once dayGLANCE picks the send up, which can take a while. ' +
         'To MOVE or RESIZE it later, use dayGLANCE\'s tools on that id (dayglance_move_block, dayglance_resize_block, ' +
         'dayglance_schedule_task for an inbox task), never another send: a send for a different time makes a second ' +
@@ -217,7 +218,7 @@ export function registerWriteTools(server: McpServer, deps: WriteToolDeps): void
       inputSchema: z.object({
         chore_id: z.string().describe('A chore id from lastglance_list_chores or lastglance_get_overview.'),
         start: z.string().optional().describe(`${TIME_FORMS} for a timed block; "YYYY-MM-DD" for all day; leave out for the inbox.`),
-        duration_minutes: z.number().int().optional().describe('Timed sends only: the block\'s length, 1 to 1440. Default the chore\'s own duration_minutes, else dayGLANCE\'s default.'),
+        duration_minutes: z.number().int().optional().describe('The task\'s length, 1 to 1440. Default the chore\'s own duration_minutes, else dayGLANCE\'s default. An all-day or inbox send carries it only where dayGLANCE takes it (see DURATION).'),
         idempotency_key: KEY,
       }),
     },
@@ -235,10 +236,6 @@ export function registerWriteTools(server: McpServer, deps: WriteToolDeps): void
           due = at;
           allDay = false;
         }
-      }
-      if (duration_minutes !== undefined && allDay !== false) {
-        return toolError('validation', 'duration_minutes needs a timed start ("2026-11-15 09:00"): an all-day or inbox send takes ' +
-          'dayGLANCE\'s default length. Send it, then set the length with dayglance_resize_block or dayglance_update_task.');
       }
       return write('send_to_dayglance', idempotency_key, 'send_to_dayglance', () => ({
         chore_id, ...(due !== undefined && { due, all_day: allDay }), ...(duration_minutes !== undefined && { duration_minutes }),

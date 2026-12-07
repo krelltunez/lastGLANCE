@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { CreateSchema, SOURCE_APPS, taskIdFor } from '@glance-apps/intents'
 import type { Chore } from '@/types'
 import { choreCreateFields, type ChoreSend } from '@/intents/emitter'
+import { negotiateCreateFields, resetCapabilityCache } from '@/intents/capabilities'
 import { clearSent, recordSent, unansweredSend } from '@/intents/sentToDayglance'
 import { NOT_CONNECTED, sendChoreToDayglance, type SendDeps } from './sendToDayglance'
 import { Refusal } from './writeShared'
@@ -18,7 +19,7 @@ function installLocalStorage(): void {
   } as Storage
 }
 installLocalStorage()
-beforeEach(() => localStorage.clear())
+beforeEach(() => { localStorage.clear(); resetCapabilityCache() })
 
 const chore = {
   id: 1, sync_id: '33333333-3333-3333-3333-333333333333', name: 'Mop kitchen', category_id: 1, category_sync_id: null,
@@ -27,8 +28,12 @@ const chore = {
   assigned_user_sync_ids: [], created_at: '', updated_at: '', sort_order: 0,
 } as unknown as Chore
 
-/** Deps that record the send and answer with the id dayGLANCE would give, as emitChoreSend does. */
-function deps(over: Partial<SendDeps> = {}) {
+/**
+ * Deps that record the send and answer as emitChoreSend does: the id dayGLANCE
+ * would give, and the fields that went out. `untimedDuration` says whether
+ * every dayGLANCE device accepts a duration on an untimed task.
+ */
+function deps(over: Partial<SendDeps> = {}, { untimedDuration = false } = {}) {
   const sends: ChoreSend[] = []
   const d: SendDeps = {
     targets: () => ['vault'],
@@ -36,7 +41,9 @@ function deps(over: Partial<SendDeps> = {}) {
       sends.push(send)
       const id = await taskIdFor(SOURCE_APPS.LASTGLANCE, c.sync_id, send.due)
       recordSent(c.sync_id, { taskId: id, due: send.due ?? null, sentAt: new Date().toISOString() })
-      return id
+      const fields = choreCreateFields(c, send)
+      if (!untimedDuration && !(send.due !== undefined && send.allDay === false)) delete fields.duration
+      return { taskId: id, fields }
     },
     unanswered: unansweredSend,
     ...over,
@@ -49,16 +56,27 @@ describe('what a send asks dayGLANCE for', () => {
   // payload it refuses is a chore that never arrives.
   const valid = (send: ChoreSend) => CreateSchema.safeParse({ ...choreCreateFields(chore, send), source_app: SOURCE_APPS.LASTGLANCE }).success
 
-  it('a timed send carries the duration; a date or the inbox carries none, which the schema would refuse', () => {
+  it('asks for the link kind and the duration wherever the chore goes', () => {
     const timed = choreCreateFields(chore, { due: '2026-11-15T09:00:00-07:00', allDay: false, duration: 25 })
-    expect(timed).toMatchObject({ due: '2026-11-15T09:00:00-07:00', all_day: false, duration: 25 })
-    expect(choreCreateFields(chore, { due: '2026-11-15', allDay: true, duration: 25 })).not.toHaveProperty('duration')
+    expect(timed).toMatchObject({ due: '2026-11-15T09:00:00-07:00', all_day: false, duration: 25, source_entity_kind: 'chore' })
+    expect(choreCreateFields(chore, { due: '2026-11-15', allDay: true, duration: 25 })).toMatchObject({ duration: 25, source_entity_kind: 'chore' })
     const inbox = choreCreateFields(chore, { duration: 25 })
     expect(inbox).not.toHaveProperty('due')
-    expect(inbox).not.toHaveProperty('duration')
-    for (const send of [{ due: '2026-11-15T09:00:00-07:00', allDay: false, duration: 25 }, { due: '2026-11-15', allDay: true }, {}]) {
+    expect(inbox).toMatchObject({ duration: 25 })
+    for (const send of [{ due: '2026-11-15T09:00:00-07:00', allDay: false, duration: 25 }, { due: '2026-11-15', allDay: true, duration: 25 }, { duration: 25 }, {}]) {
       expect(valid(send), JSON.stringify(send)).toBe(true)
     }
+  })
+
+  it('with no dayGLANCE device announcing anything, negotiation leaves exactly the payload older receivers take', async () => {
+    // No readable records anywhere: every negotiated field goes.
+    const none = { reader: async () => null }
+    const timed = await negotiateCreateFields(choreCreateFields(chore, { due: '2026-11-15T09:00:00-07:00', allDay: false, duration: 25 }), ['vault'], none)
+    expect(timed).toEqual({ title: 'Mop kitchen', due: '2026-11-15T09:00:00-07:00', all_day: false, duration: 25, source_entity_id: chore.sync_id })
+    const allDay = await negotiateCreateFields(choreCreateFields(chore, { due: '2026-11-15', allDay: true, duration: 25 }), ['vault'], none)
+    expect(allDay).toEqual({ title: 'Mop kitchen', due: '2026-11-15', all_day: true, source_entity_id: chore.sync_id })
+    const inbox = await negotiateCreateFields(choreCreateFields(chore, { duration: 25 }), ['vault'], none)
+    expect(inbox).toEqual({ title: 'Mop kitchen', source_entity_id: chore.sync_id })
   })
 })
 
@@ -71,12 +89,23 @@ describe('sendChoreToDayglance', () => {
     expect(r).not.toHaveProperty('warning')
   })
 
-  it('a duration asked for wins over the chore\'s; a date or the inbox has none', async () => {
+  it('a duration asked for wins over the chore\'s; a date or the inbox carries none until dayGLANCE takes it, and says so', async () => {
     const { d, sends } = deps()
     await sendChoreToDayglance(chore, { due: '2026-11-15T09:00:00-07:00', all_day: false, duration_minutes: 45 }, d)
     expect(sends[0].duration).toBe(45)
-    expect(await sendChoreToDayglance(chore, { due: '2026-11-16', all_day: true }, d)).toMatchObject({ placed: 'all_day', duration_minutes: null })
+    const allDay = await sendChoreToDayglance(chore, { due: '2026-11-16', all_day: true }, d)
+    expect(allDay).toMatchObject({ placed: 'all_day', duration_minutes: null })
+    expect(allDay.note).toMatch(/Sent without a duration/)
     expect(await sendChoreToDayglance(chore, {}, d)).toMatchObject({ placed: 'inbox', due: null, duration_minutes: null })
+  })
+
+  it('a date or the inbox carries the duration once every dayGLANCE device takes it', async () => {
+    const { d, sends } = deps({}, { untimedDuration: true })
+    const allDay = await sendChoreToDayglance(chore, { due: '2026-11-16', all_day: true, duration_minutes: 40 }, d)
+    expect(sends[0]).toEqual({ due: '2026-11-16', allDay: true, duration: 40 })
+    expect(allDay).toMatchObject({ placed: 'all_day', duration_minutes: 40 })
+    expect(allDay).not.toHaveProperty('note')
+    expect(await sendChoreToDayglance(chore, {}, d)).toMatchObject({ placed: 'inbox', duration_minutes: 25 })
   })
 
   it('refuses, naming the setting, when the dayGLANCE integration is off', async () => {

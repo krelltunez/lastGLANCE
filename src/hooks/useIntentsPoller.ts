@@ -23,6 +23,7 @@ import { loadIntentsRootKey } from '@/intents/intentsKeyStore'
 import { processNotifyEnvelope } from '@/intents/processNotifyEnvelope'
 import { peopleNotifyDeps } from '@/people/notifyDeps'
 import { CURSOR_LOOKBACK_MS, cursorLookback } from '@/intents/pollCursor'
+import { announceWebdav } from '@/intents/capabilities'
 
 export function useIntentsPoller(onNewCompletion?: () => void): void {
   const onNewCompletionRef = useRef<(() => void) | undefined>(onNewCompletion)
@@ -32,6 +33,10 @@ export function useIntentsPoller(onNewCompletion?: () => void): void {
     async function poll() {
       const config = getIntentsConfig()
       if (!isIntentsConfigured(config)) return
+
+      // Announce what this device accepts before reading anything
+      // (intents/capabilities.ts). Never throws; a failed write is retried next poll.
+      await announceWebdav(config)
 
       const authHeader = buildAuthHeader(config.webdavUsername, config.webdavPassword)
       const cursor = getPollingCursor()

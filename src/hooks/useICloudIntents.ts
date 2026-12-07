@@ -6,6 +6,7 @@ import { addActivityEntry } from '@/intents/config'
 import { isICloudIntentsEnabled, pollICloudIntents, ICLOUD_INTENTS_POLL_MS } from '@/intents/icloudIntents'
 import { processNotifyEnvelope } from '@/intents/processNotifyEnvelope'
 import { icloudBridge } from '@/native/icloud'
+import { announceICloud } from '@/intents/capabilities'
 import { peopleNotifyDeps } from '@/people/notifyDeps'
 
 // Polls the shared iCloud events folder (intents/icloudIntents.ts) for intents
@@ -32,9 +33,16 @@ export function useICloudIntents(onNewCompletion?: () => void): void {
     const poll = async () => {
       if (running || !isICloudIntentsEnabled()) return
       running = true
-      try { await pollICloudIntents({ bridge: icloudBridge, process: handle, addActivityEntry }) }
-      catch (err) { console.warn('[intent/icloud] poll failed:', (err as Error)?.message ?? err) }
-      finally { running = false }
+      try {
+        // Announce before reading (intents/capabilities.ts); never throws.
+        const bridge = icloudBridge()
+        if (bridge) await announceICloud(bridge)
+        await pollICloudIntents({ bridge: icloudBridge, process: handle, addActivityEntry })
+      } catch (err) {
+        console.warn('[intent/icloud] poll failed:', (err as Error)?.message ?? err)
+      } finally {
+        running = false
+      }
     }
     void poll()
     const timer = setInterval(() => { void poll() }, ICLOUD_INTENTS_POLL_MS)

@@ -11,7 +11,8 @@ import {
   recordReceiveFailure,
   clearReceiveFailure,
 } from '@/intents/dbConfig'
-import { listIntentsPage, receiveAllIntents, MAX_INTENT_RETRIES } from '@/intents/dbTransport'
+import { getConn, listIntentsPage, receiveAllIntents, MAX_INTENT_RETRIES } from '@/intents/dbTransport'
+import { announceVault } from '@/intents/capabilities'
 import { getSyncPassphrase } from '@glance-apps/sync'
 import { loadVaultIntentsRootKey } from '@/intents/vaultIntentsKeyStore'
 import { routeIncomingVaultRow, KeyNotAvailableError } from '@/intents/routeIncoming'
@@ -103,6 +104,9 @@ export function useDbIntentsPoller(onNewCompletion?: () => void): void {
     async function poll() {
       if (!isDbIntentsEnabled()) return
       await selfHealVaultKey()
+      // Announce what this device accepts before reading anything, sealed with
+      // the vault intents key the self-heal just made sure of (intents/capabilities.ts).
+      await announceVault(getConn())
       try {
         await receiveAllIntents({
           getCursor: getReceiveCursor,

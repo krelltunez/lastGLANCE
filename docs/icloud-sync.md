@@ -77,6 +77,12 @@ two minutes and on foreground, keeps its own cursor
 (`lg_icloud_intents_cursor`), and stops at a file still downloading so it is
 read on a later poll. dayGLANCE prunes old event files from the folder.
 
+Each poll first announces which intent features this device accepts, in
+`GLANCE/capabilities/app.lastglance/<device id>.json` of the same container
+(plain, like the intents), and a send reads dayGLANCE's records beside it
+before it carries a field older dayGLANCE releases would refuse: see
+`src/intents/capabilities.ts` and glance-apps/glance-intents#24.
+
 The household roster does not travel over iCloud.
 
 ## Apple Developer portal

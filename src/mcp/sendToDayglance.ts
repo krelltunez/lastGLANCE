@@ -33,13 +33,16 @@ export async function sendChoreToDayglance(
   if (p.duration_minutes !== undefined && p.duration_minutes !== null && !isDurationMinutes(p.duration_minutes)) {
     refuse('validation', `duration_minutes must be a whole number of minutes, 1 to ${DURATION_MAX_MINUTES}.`)
   }
-  // The duration asked for, else the chore's own; only a timed send carries one.
-  const duration = timed ? (p.duration_minutes as number | undefined) ?? chore.duration_minutes ?? undefined : undefined
+  // The duration asked for, else the chore's own. A timed send always carries
+  // it; an all-day or inbox send only where every dayGLANCE device accepts it
+  // (intents/capabilities.ts), and duration_minutes below says which happened.
+  const duration = (p.duration_minutes as number | undefined) ?? chore.duration_minutes ?? undefined
   const send: ChoreSend = { ...(due !== undefined && { due, allDay: !timed }), ...(duration !== undefined && { duration }) }
 
   const before = deps.unanswered(chore.sync_id)
-  const taskId = await deps.send(chore, send)
-  if (taskId === null) refuse('not_connected', NOT_CONNECTED)
+  const sent = await deps.send(chore, send)
+  if (sent === null) return refuse('not_connected', NOT_CONNECTED)
+  const { taskId } = sent
 
   const result: Record<string, unknown> = {
     chore_id: chore.sync_id,
@@ -47,7 +50,11 @@ export async function sendChoreToDayglance(
     pending: true,
     placed: due === undefined ? 'inbox' : timed ? 'timed' : 'all_day',
     due: due ?? null,
-    duration_minutes: duration ?? null,
+    duration_minutes: sent.fields.duration ?? null,
+  }
+  if (duration !== undefined && sent.fields.duration === undefined) {
+    result.note = 'Sent without a duration: not every dayGLANCE device takes one on an all-day or inbox task yet, so ' +
+      'it gets dayGLANCE\'s default length. Set it with dayglance_resize_block or dayglance_update_task once it is there.'
   }
   // The same chore, sent before for another time, with no word since: maybe a second task (sentToDayglance.ts).
   if (before && before.taskId !== taskId) {
