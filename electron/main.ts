@@ -39,6 +39,7 @@ import { STREAM_DECK_PORT } from './deckProtocol.js';
 import { registerElectronBilling } from '@glance-apps/billing/electron-main';
 import { MAS_BILLING } from './billingConfig.js';
 import { availableUpdate, CHECK_CACHE_MS, RELEASES_API, type AvailableUpdate } from './updateCheck.js';
+import type { AppUpdaterHandle } from './appUpdater.js';
 import { DEEP_LINK_SCHEME, deepLinkFromArgv, deepLinkToken } from './deepLink.js';
 import { createReminderScheduler, type ScheduledReminder } from './reminderScheduler.js';
 import { isClickAfterBlurHide, parseTraySnapshot, popupPosition, settledCompletions, trayMenuItems, trayOpenToken, trayState, type TraySnapshot } from './trayModel.js';
@@ -94,6 +95,9 @@ let applicationMenuSignature: string | null = null;
 let shellLabels: Record<string, string> = {};
 const label = (key: string, fallback: string): string => shellLabels[key] || fallback;
 let desktopSettings: DesktopSettings = loadDesktopSettings(app.getPath('userData'));
+// In-app updates (appUpdater.ts), once the module has loaded. Null in the Mac
+// App Store build, which does not contain it.
+let appUpdater: AppUpdaterHandle | null = null;
 
 // Null for a destroyed window, so callers need no isDestroyed() checks.
 function live(win: BrowserWindow | null): BrowserWindow | null {
@@ -327,9 +331,32 @@ function mcpTrayItems(): Electron.MenuItemConstructorOptions[] {
   ];
 }
 
+/**
+ * A downloaded update installs on quit anyway; this is the way to take it now
+ * for someone whose window stays closed to the tray (docs/desktop-auto-update.md).
+ */
+function updateTrayItems(): Electron.MenuItemConstructorOptions[] {
+  const readyVersion = appUpdater?.readyVersion();
+  if (!readyVersion) return [];
+  return [
+    { type: 'separator' },
+    { label: `${label('trayRestartToUpdate', 'Restart to update')} (${readyVersion})`, click: () => { appUpdater?.install(); } },
+  ];
+}
+
+// Linux's tray menu is set once rather than built on each click: rebuilt when
+// an update becomes ready (or stops being), not on every progress event.
+let trayUpdateVersion: string | null = null;
+function onUpdaterChange(): void {
+  const version = appUpdater?.readyVersion() ?? null;
+  if (version === trayUpdateVersion) return;
+  trayUpdateVersion = version;
+  if (!USE_TRAY_POPUP && tray && !tray.isDestroyed()) tray.setContextMenu(trayMenu(true));
+}
+
 function trayMenu(withChores: boolean): Menu {
   const items = trayMenuItems(currentTrayState(), trayMenuLabels(), withChores);
-  return Menu.buildFromTemplate([...mcpTrayItems(), ...items.map((item): Electron.MenuItemConstructorOptions => {
+  const template = [...mcpTrayItems(), ...items.map((item): Electron.MenuItemConstructorOptions => {
     switch (item.kind) {
       case 'open': return { label: item.label, click: () => showMainWindow() };
       case 'quit': return { label: item.label, click: () => app.quit() };
@@ -343,7 +370,10 @@ function trayMenu(withChores: boolean): Menu {
       };
       default: return { type: 'separator' };
     }
-  })]);
+  })];
+  // Just above the closing separator and Quit.
+  template.splice(template.length - 2, 0, ...updateTrayItems());
+  return Menu.buildFromTemplate(template);
 }
 
 function refreshTray(): void {
@@ -1250,6 +1280,27 @@ app.whenReady().then(() => {
       .catch((err) => logStartup(`claude desktop setup not available: ${err instanceof Error ? err.message : err}`));
   }
   app.on('will-quit', () => { stopMcpListener(); stopStreamDeckListener(); });
+  // In-app updates, loaded dynamically for the same reason: the Mac App Store
+  // build excludes the module (and electron-updater with it), since the store
+  // delivers its own updates. Absent there by design; any other failure is
+  // logged, and the page then finds no updater and keeps its release notice.
+  import('./appUpdater.js')
+    .then((m) => m.registerAppUpdater({
+      mainWebContents: () => live(mainWindow)?.webContents ?? null,
+      getAutoDownload: () => desktopSettings.autoDownloadUpdates,
+      setAutoDownload: (value) => {
+        desktopSettings = { ...desktopSettings, autoDownloadUpdates: value };
+        saveDesktopSettings(app.getPath('userData'), desktopSettings);
+      },
+      prepareToQuit: () => { isQuitting = true; },
+      onChange: () => onUpdaterChange(),
+      log: logStartup,
+    }))
+    .then((handle) => { appUpdater = handle; onUpdaterChange(); })
+    .catch((err: NodeJS.ErrnoException) => {
+      if (err?.code === 'ERR_MODULE_NOT_FOUND' || err?.code === 'MODULE_NOT_FOUND') return;
+      logStartup(`appUpdater failed to load; this build will not update itself: ${err instanceof Error ? err.stack ?? err.message : String(err)}`);
+    });
 
   // Reminders due while the app was not running: within 12 hours fire once.
   reminders.rearm();

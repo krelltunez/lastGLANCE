@@ -414,6 +414,35 @@ const OVERRIDES = {
   'people.intents.timeline.outbound': 'Entrei em contato com {{names}}',
   'people.form.autoSendDayglanceHint': 'Envia para o dayGLANCE uma tarefa como “Ligar para Sam” quando estiver em atraso.',
   'people.form.sendToLifeglanceHint': 'Cada contato que você registrar com esta pessoa vai para a sua linha do tempo do lifeGLANCE.',
+  // The desktop app's in-app updater (docs/desktop-auto-update.md), as
+  // dayGLANCE's pt-BR has them: baixar (transferir is European), the gerund
+  // (a + infinitive is European), você.
+  'settings.updateAvailable': "Atualização disponível: v{{version}}",
+  'settings.updateCurrentVersion': "Está usando a v{{version}}",
+  'settings.updateReleaseNotes': "Notas de versão",
+  'settings.updateCheck': "Verificar atualizações",
+  'settings.updateChecking': "Verificando atualizações…",
+  'settings.updateUpToDate': "O lastGLANCE está atualizado",
+  'settings.updateLastChecked': "Última verificação: {{time}}",
+  'settings.updateDownload': "Baixar atualização",
+  'settings.updateDownloading': "Baixando a v{{version}}… {{percent}}%",
+  'settings.updateReady': "A v{{version}} está pronta para instalar",
+  'settings.updateReadyHint': "Reinicie o lastGLANCE para concluir a atualização. Ela também é instalada na próxima vez que você sair.",
+  'settings.updateRestart': "Reiniciar para atualizar",
+  'settings.updateInstallsOnQuit': "A v{{version}} será instalada quando você sair",
+  'settings.updateFailed': "Não foi possível concluir a atualização",
+  'settings.updateFailedHint': "Verifique sua conexão e tente novamente, ou baixe pela página da versão.",
+  'settings.updateRetry': "Tentar novamente",
+  'settings.updateAutoDownload': "Baixar atualizações automaticamente",
+  'settings.updateAutoDownloadHint': "Novas versões são baixadas em segundo plano e instaladas ao reiniciar ou sair. Com isso desativado, o lastGLANCE ainda avisa sobre uma nova versão e espera você baixá-la.",
+  'settings.updateReadyHintPackage': "Reinicie o lastGLANCE para instalá-la. O sistema vai pedir sua senha.",
+  'settings.updateInstalling': "Instalando a v{{version}}…",
+  'settings.updateInstallingHint': "Digite sua senha quando o sistema pedir. O lastGLANCE reinicia ao terminar.",
+  'settings.updateInstallFailed': "Não foi possível instalá-la. Tente novamente ou instale o .deb pela página da versão.",
+  'settings.updateInstallingHintRestart': "O lastGLANCE reinicia assim que a atualização estiver pronta para instalar.",
+  'settings.updateInstallFailedRestart': "Não foi possível instalá-la. Tente novamente ou baixe-a pela página da versão.",
+  'settings.updateAutoDownloadHintPackage': "As novas versões são baixadas em segundo plano e instaladas quando você reinicia para atualizar, o que pede sua senha. Quando desativado, o lastGLANCE ainda avisa sobre uma nova versão e espera você baixá-la.",
+  'update.installing': "Instalando o lastGLANCE {{version}}…",
 }
 
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')

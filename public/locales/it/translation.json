@@ -755,7 +755,33 @@
     "shortcutPlaceholder": "Fai clic, poi premi una scorciatoia…",
     "shortcutClear": "Cancella",
     "shortcutNeedsModifier": "Includi Ctrl, Alt o Cmd, così la scorciatoia non intralcia la scrittura.",
-    "shortcutTaken": "Impossibile impostare la scorciatoia. Forse la usa già un'altra app."
+    "shortcutTaken": "Impossibile impostare la scorciatoia. Forse la usa già un'altra app.",
+    "updates": "Aggiornamenti",
+    "updateAvailable": "Aggiornamento disponibile: v{{version}}",
+    "updateCurrentVersion": "Stai usando v{{version}}",
+    "updateReleaseNotes": "Note di rilascio",
+    "updateCheck": "Cerca aggiornamenti",
+    "updateChecking": "Ricerca di aggiornamenti…",
+    "updateUpToDate": "lastGLANCE è aggiornato",
+    "updateLastChecked": "Ultimo controllo: {{time}}",
+    "updateDownload": "Scarica aggiornamento",
+    "updateDownloading": "Download di v{{version}}… {{percent}}%",
+    "updateReady": "v{{version}} è pronta per l'installazione",
+    "updateReadyHint": "Riavvia lastGLANCE per completare l'aggiornamento. Viene installato anche alla prossima uscita.",
+    "updateRestart": "Riavvia per aggiornare",
+    "updateInstallsOnQuit": "v{{version}} verrà installata quando esci",
+    "updateFailed": "Impossibile completare l'aggiornamento",
+    "updateFailedHint": "Controlla la connessione e riprova, oppure scaricalo dalla pagina della versione.",
+    "updateRetry": "Riprova",
+    "updateAutoDownload": "Scarica gli aggiornamenti automaticamente",
+    "updateAutoDownloadHint": "Le nuove versioni vengono scaricate in background e installate al riavvio o all'uscita. Se disattivato, lastGLANCE continua a segnalare una nuova versione e attende che tu la scarichi.",
+    "updateReadyHintPackage": "Riavvia lastGLANCE per installarla. Il sistema ti chiederà la password.",
+    "updateInstalling": "Installazione di v{{version}}…",
+    "updateInstallingHint": "Inserisci la password quando il sistema la richiede. lastGLANCE si riavvia al termine.",
+    "updateInstallFailed": "Impossibile installarla. Riprova, oppure installa il .deb dalla pagina della versione.",
+    "updateInstallingHintRestart": "lastGLANCE si riavvia non appena l'aggiornamento è pronto per l'installazione.",
+    "updateInstallFailedRestart": "Impossibile installarla. Riprova, oppure scaricala dalla pagina della versione.",
+    "updateAutoDownloadHintPackage": "Le nuove versioni vengono scaricate in background e installate quando riavvii per aggiornare, con richiesta della password. Se disattivato, lastGLANCE continua a segnalare una nuova versione e attende che tu la scarichi."
   },
   "people": {
     "close": "Chiudi",
@@ -1038,7 +1064,8 @@
     "trayMarkDone": "Segna come fatta",
     "trayNothingDue": "Niente in scadenza",
     "trayMcpUndo": "Annulla le modifiche degli assistenti",
-    "trayMcpOff": "Disattiva l'accesso degli assistenti"
+    "trayMcpOff": "Disattiva l'accesso degli assistenti",
+    "trayRestartToUpdate": "Riavvia per aggiornare"
   },
   "tray": {
     "overdue": "In ritardo: {{count}}",
@@ -1053,7 +1080,10 @@
   "update": {
     "available": "lastGLANCE {{version}} è disponibile.",
     "download": "Scarica",
-    "dismiss": "Ignora"
+    "dismiss": "Ignora",
+    "ready": "lastGLANCE {{version}} è pronto per l'installazione.",
+    "installing": "Installazione di lastGLANCE {{version}}…",
+    "details": "Dettagli"
   },
   "localIntegrations": {
     "title": "Su questo computer",

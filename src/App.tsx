@@ -26,7 +26,7 @@ import {
 } from '@/utils/datetime'
 import { ReviewerBanner } from '@/components/ReviewerBanner/ReviewerBanner'
 import { UpdateNotice } from '@/components/UpdateNotice/UpdateNotice'
-import { useUpdateNotice } from '@/hooks/useUpdateNotice'
+import { useAppUpdates } from '@/hooks/useAppUpdates'
 import { useSubscription, exitReviewerMode } from '@/billing/billing'
 import { UsersContext } from '@/multiuser/UsersContext'
 import { useUsers } from '@/multiuser/useUsers'
@@ -191,7 +191,9 @@ function AppInner() {
   useReminders()
   usePeopleIntents()
   usePendingCompletions()
-  const updateNotice = useUpdateNotice()
+  // Newer versions: the in-app updater in the desktop builds that have one,
+  // the release notice in the others (useAppUpdates.ts).
+  const appUpdates = useAppUpdates()
   usePendingDeepLink()
   const { refreshConfig } = useIntents()
   const usersCtx = useUsers()
@@ -1183,6 +1185,7 @@ function AppInner() {
           billing={billing}
           onUserMutated={() => { void runSharedUserSync(); usersCtx.reload() }}
           onImported={handleImported}
+          updates={appUpdates}
         />
       )}
 
@@ -1196,8 +1199,14 @@ function AppInner() {
         <ReviewerBanner onExit={exitReviewerMode} />
       )}
 
-      {/* A newer desktop release to download (direct desktop builds only). */}
-      {updateNotice.update && <UpdateNotice update={updateNotice.update} onDismiss={updateNotice.dismiss} />}
+      {/* A newer desktop version waiting on the user (direct desktop builds only). */}
+      {appUpdates.card && (
+        <UpdateNotice
+          card={appUpdates.card}
+          onDismiss={() => appUpdates.dismiss(appUpdates.card!.version)}
+          onOpenUpdater={() => { setSettingsReturn('about'); setShowSettings(true) }}
+        />
+      )}
 
       <TooltipHost />
 

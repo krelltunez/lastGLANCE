@@ -84,10 +84,31 @@ exists (the Android APK's, say), the files are uploaded to it and it stays as
 it is; otherwise a draft release is created with them. Write or finish the
 release notes there (no em dashes, per CLAUDE.md), and publish.
 
-Desktop users on an older version see a "lastGLANCE x.y.z is available" notice
-within a few hours: the app checks for the latest published release that has a
-download for their OS. A release without desktop files is never announced to
-them.
+### Update files
+
+The direct builds update themselves from the release GitHub marks as latest
+([desktop-auto-update.md](desktop-auto-update.md)). With the installers the
+workflow uploads the feed files (`latest.yml`, `latest-mac.yml`,
+`latest-linux.yml`, `latest-linux-arm64.yml`) and the `.blockmap` files, after
+checking them with `scripts/verify-update-metadata.mjs` (`--build` on each
+build host, `--release` before the release is touched). Into a release that
+already exists, the installers go up first and the feed files last, so an app
+reading the feed finds every file it names. Within six hours of publishing,
+desktop users on an older version download the update and are offered a
+restart.
+
+- **The release marked "latest" must be a desktop release.** When publishing a
+  release with no desktop files (Android only), untick **Set as the latest
+  release**, or every desktop app's update check fails until the next desktop
+  release (they fall back to the "is available" notice meanwhile).
+- **Never rename, replace or re-upload an asset by hand.** The feed records
+  each file's name, size and checksum; a renamed or rebuilt file breaks the
+  update for everyone. To fix a release, run the workflow again.
+
+Where the updater cannot run (an unpacked or repackaged build), or while its
+feed does not answer, users still see the "lastGLANCE x.y.z is available"
+notice: the app checks for the latest published release that has a download
+for their OS. A release without desktop files is never announced to them.
 
 ### The Stream Deck plugin
 
@@ -142,7 +163,12 @@ Then:
 
 - Download the macOS `dmg` on a Mac that has never run the app. It should open
   without a Gatekeeper warning (signed builds only).
-- On an install of the previous version, check that the update notice appears.
+- Check the release has the four `latest*.yml` files and is marked latest.
+- On an install of the previous version (Windows, macOS, AppImage, `.deb`),
+  use Settings → About → **Check for updates**: it should download the
+  release and offer **Restart to update**, and the app should reopen on the
+  new version. If it does not, ask for `lastglance-startup.log` from the app's
+  data folder.
 - In Settings → Integrations → On this computer, turn on AI assistants and
   use **Set up Claude Desktop** (macOS or Windows direct build): Claude Desktop,
   restarted, should list the lastGLANCE tools. The tray popup's dot turns

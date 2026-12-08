@@ -25,13 +25,22 @@ describe('closing the window', () => {
 });
 
 describe('the settings', () => {
-  it('default to keep running on and open at login off', () => {
-    expect(DEFAULT_DESKTOP_SETTINGS).toEqual({ keepRunning: true, openAtLogin: false, backgroundNoticeShown: false, popupShortcut: '', windowShortcut: '' });
+  it('default to keep running on, open at login off, and updates downloading on their own', () => {
+    expect(DEFAULT_DESKTOP_SETTINGS).toEqual({
+      keepRunning: true, openAtLogin: false, backgroundNoticeShown: false, popupShortcut: '', windowShortcut: '', autoDownloadUpdates: true,
+    });
     expect(loadDesktopSettings(temp())).toEqual(DEFAULT_DESKTOP_SETTINGS);
+  });
+  it('a file written before the updater existed downloads updates automatically', () => {
+    const d = temp();
+    fs.writeFileSync(path.join(d, 'desktop-settings.json'), JSON.stringify({ keepRunning: false, openAtLogin: true, backgroundNoticeShown: true, popupShortcut: '', windowShortcut: '' }));
+    expect(loadDesktopSettings(d)).toEqual({
+      keepRunning: false, openAtLogin: true, backgroundNoticeShown: true, popupShortcut: '', windowShortcut: '', autoDownloadUpdates: true,
+    });
   });
   it('round-trip, and a malformed field falls back to its default', () => {
     const d = temp();
-    const saved = { keepRunning: false, openAtLogin: true, backgroundNoticeShown: true, popupShortcut: 'Ctrl+Shift+L', windowShortcut: 'Cmd+Alt+Space' };
+    const saved = { keepRunning: false, openAtLogin: true, backgroundNoticeShown: true, popupShortcut: 'Ctrl+Shift+L', windowShortcut: 'Cmd+Alt+Space', autoDownloadUpdates: false };
     saveDesktopSettings(d, saved);
     expect(loadDesktopSettings(d)).toEqual(saved);
     expect(parseDesktopSettings({ popupShortcut: 'rm -rf /', windowShortcut: 42 })).toMatchObject({ popupShortcut: '', windowShortcut: '' });

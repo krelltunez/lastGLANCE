@@ -29,7 +29,8 @@ Decisions taken before this document:
   - a menu bar (tray) popup;
   - `lastglance://` deep links.
 
-  Auto-update is out (see section 11).
+  Auto-update was out of the first release; direct builds now update
+  themselves (section 11, desktop-auto-update.md).
 
 ## 1. Goals and non-goals
 
@@ -52,7 +53,7 @@ Goals for the first desktop release:
 
 Non-goals for this release:
 
-- Auto-update.
+- Auto-update (added later: desktop-auto-update.md).
 - Contacts on macOS. This could come later through `CNContactStore` behind the
   existing `Contacts` contract.
 - A Microsoft Store or MSIX package.
@@ -695,23 +696,32 @@ dayGLANCE's set, including the electron-builder lessons it learned:
   `RELEASING.md` describes.
 - Release notes follow CLAUDE.md: no em dashes.
 
-### No auto-update in this release
+### In-app updates
 
-Direct builds update by downloading the new release. They show a small "update
-available" notice, like dayGLANCE's `versionCheck.js`: the page asks every 6 h
-and on return, main reads the GitHub releases API (the page's CSP allows no
-direct request), and the notice links to the release. Main reports only a
-published release that is newer and has a download for this OS, so an
-Android-only release is never announced on the desktop
-(`electron/updateCheck.ts`). The notice is never shown on MAS, where the App
-Store updates the app.
+Direct builds update themselves from this repository's GitHub releases with
+electron-updater: they download a newer release in the background and install
+it on restart or quit (a `.deb` through `apt`, on request). The design, the
+rules and what a release has to carry are in
+[desktop-auto-update.md](desktop-auto-update.md). The Mac App Store build
+contains no updater: the App Store updates it.
+
+The "update available" notice that came first stays, as the fallback: the
+page asks every 6 h and on return, main reads the GitHub releases API (the
+page's CSP allows no direct request), and the notice links to the release.
+Main reports only a published release that is newer and has a download for
+this OS, so an Android-only release is never announced on the desktop
+(`electron/updateCheck.ts`). It runs in a direct build that cannot update
+itself (an unpacked directory, a repackaged Linux build), and beside the
+updater while the updater's feed does not answer. It is never shown on MAS.
 
 ### Runtime dependencies
 
-The package ships no `node_modules`: the renderer is one Vite bundle and main
-needs only Electron and Node. The one exception is
-`@glance-apps/billing/electron-main` (section 9), which imports nothing else;
-`builderConfig.test.ts` holds both facts.
+The package ships no `node_modules` wholesale: the renderer is one Vite bundle
+and main needs little beyond Electron and Node. What it does import is listed
+by name: `@glance-apps/billing/electron-main` (section 9), which imports
+nothing else, and, in direct builds only, `electron-updater` with its
+dependency closure (nested copies as FileSets, desktop-auto-update.md).
+`builderConfig.test.ts` holds the list to what main imports.
 
 ## 12. Build phases
 

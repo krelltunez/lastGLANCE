@@ -148,8 +148,10 @@ The desktop app adds what makes sense on a computer:
 | 🤖 **AI assistants (MCP)** | Let Claude or another MCP assistant read your chores, and People if you allow it, and with your say-so mark chores done, add and edit; off by default ([below](#ai-assistants-and-stream-deck-desktop)) |
 | 🎛️ **Stream Deck** | Keys and dials for a chore, what's due, your pinned chores, how many are due soon, Reach out, Coming up and Add chore, with the plugin from Releases |
 
-The desktop app does not update itself: when a newer release is out, it says so
-and links to the download. Releasing is described in
+The direct downloads update themselves: a newer release is downloaded in the
+background and installed when the app restarts (a `.deb` asks for your password
+through `apt` when you choose to restart). The Mac App Store version is updated
+by the App Store. Releasing is described in
 [docs/releasing-desktop.md](docs/releasing-desktop.md).
 
 ---

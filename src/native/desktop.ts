@@ -360,6 +360,49 @@ export interface DesktopMcpSetup {
   claudeDesktop(): Promise<DesktopClaudeSetupResult>
 }
 
+/** Where the in-app updater is (electron/appUpdaterController.ts, UpdatePhase). */
+export type DesktopUpdatePhase =
+  | 'idle' | 'checking' | 'available' | 'downloading' | 'ready' | 'installing' | 'current' | 'error'
+
+/** The in-app updater's state, as main reports it (electron/appUpdaterController.ts, UpdateSnapshot). */
+export interface DesktopUpdateSnapshot {
+  /** This build updates itself. False means the page keeps its release notice. */
+  supported: boolean
+  /** A downloaded update goes in when the app quits; false for a .deb, which waits for the user. */
+  installsOnQuit: boolean
+  phase: DesktopUpdatePhase
+  /** The newer version, once one is known. */
+  version: string | null
+  /** Download progress, 0 to 100. */
+  percent: number | null
+  /** One line of the failure. */
+  error: string | null
+  /** When a check last completed (epoch ms). */
+  checkedAt: number | null
+  /** The last check got no answer from the feed: the page runs the release notice as well. */
+  checkFailed: boolean
+  autoDownload: boolean
+  currentVersion: string
+  /** The release page for `version`, or the releases list. */
+  releaseUrl: string
+}
+
+/**
+ * The in-app updater of the direct-download builds (docs/desktop-auto-update.md;
+ * electron/appUpdater.ts). Main answers the main window only, and the Mac App
+ * Store build has nothing behind these channels.
+ */
+export interface DesktopUpdater {
+  get(): Promise<DesktopUpdateSnapshot | null>
+  check(): Promise<DesktopUpdateSnapshot | null>
+  download(): Promise<DesktopUpdateSnapshot | null>
+  /** False when nothing is ready to install. */
+  install(): Promise<boolean>
+  setAutoDownload(value: boolean): Promise<DesktopUpdateSnapshot | null>
+  /** The snapshot changed; returns the unsubscribe. */
+  onState(listener: (snapshot: unknown) => void): () => void
+}
+
 export interface DesktopBridge {
   info: DesktopInfo
   shell: DesktopShell
@@ -378,6 +421,7 @@ export interface DesktopBridge {
   mcp: DesktopMcp
   mcpJournal: DesktopMcpJournal
   mcpSetup: DesktopMcpSetup
+  updater: DesktopUpdater
 }
 
 /**
@@ -460,6 +504,12 @@ export const DESKTOP_BRIDGE_METHODS = [
   'mcpJournal.undo',
   'mcpJournal.onChanged',
   'mcpSetup.claudeDesktop',
+  'updater.get',
+  'updater.check',
+  'updater.download',
+  'updater.install',
+  'updater.setAutoDownload',
+  'updater.onState',
 ] as const
 
 declare global {

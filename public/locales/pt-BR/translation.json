@@ -755,7 +755,33 @@
     "shortcutPlaceholder": "Clique e pressione um atalho…",
     "shortcutClear": "Limpar",
     "shortcutNeedsModifier": "Inclua Ctrl, Alt ou Cmd, para que o atalho não atrapalhe a digitação.",
-    "shortcutTaken": "Não foi possível definir esse atalho. Talvez outro app já o use."
+    "shortcutTaken": "Não foi possível definir esse atalho. Talvez outro app já o use.",
+    "updates": "Atualizações",
+    "updateAvailable": "Atualização disponível: v{{version}}",
+    "updateCurrentVersion": "Está usando a v{{version}}",
+    "updateReleaseNotes": "Notas de versão",
+    "updateCheck": "Verificar atualizações",
+    "updateChecking": "Verificando atualizações…",
+    "updateUpToDate": "O lastGLANCE está atualizado",
+    "updateLastChecked": "Última verificação: {{time}}",
+    "updateDownload": "Baixar atualização",
+    "updateDownloading": "Baixando a v{{version}}… {{percent}}%",
+    "updateReady": "A v{{version}} está pronta para instalar",
+    "updateReadyHint": "Reinicie o lastGLANCE para concluir a atualização. Ela também é instalada na próxima vez que você sair.",
+    "updateRestart": "Reiniciar para atualizar",
+    "updateInstallsOnQuit": "A v{{version}} será instalada quando você sair",
+    "updateFailed": "Não foi possível concluir a atualização",
+    "updateFailedHint": "Verifique sua conexão e tente novamente, ou baixe pela página da versão.",
+    "updateRetry": "Tentar novamente",
+    "updateAutoDownload": "Baixar atualizações automaticamente",
+    "updateAutoDownloadHint": "Novas versões são baixadas em segundo plano e instaladas ao reiniciar ou sair. Com isso desativado, o lastGLANCE ainda avisa sobre uma nova versão e espera você baixá-la.",
+    "updateReadyHintPackage": "Reinicie o lastGLANCE para instalá-la. O sistema vai pedir sua senha.",
+    "updateInstalling": "Instalando a v{{version}}…",
+    "updateInstallingHint": "Digite sua senha quando o sistema pedir. O lastGLANCE reinicia ao terminar.",
+    "updateInstallFailed": "Não foi possível instalá-la. Tente novamente ou instale o .deb pela página da versão.",
+    "updateInstallingHintRestart": "O lastGLANCE reinicia assim que a atualização estiver pronta para instalar.",
+    "updateInstallFailedRestart": "Não foi possível instalá-la. Tente novamente ou baixe-a pela página da versão.",
+    "updateAutoDownloadHintPackage": "As novas versões são baixadas em segundo plano e instaladas quando você reinicia para atualizar, o que pede sua senha. Quando desativado, o lastGLANCE ainda avisa sobre uma nova versão e espera você baixá-la."
   },
   "people": {
     "close": "Fechar",
@@ -1038,7 +1064,8 @@
     "trayMarkDone": "Marcar como concluída",
     "trayNothingDue": "Nada pendente",
     "trayMcpUndo": "Desfazer alterações de assistentes",
-    "trayMcpOff": "Desativar o acesso de assistentes"
+    "trayMcpOff": "Desativar o acesso de assistentes",
+    "trayRestartToUpdate": "Reiniciar para atualizar"
   },
   "tray": {
     "overdue": "Em atraso: {{count}}",
@@ -1053,7 +1080,10 @@
   "update": {
     "available": "O lastGLANCE {{version}} está disponível.",
     "download": "Baixar",
-    "dismiss": "Dispensar"
+    "dismiss": "Dispensar",
+    "ready": "O lastGLANCE {{version}} está pronto para ser instalado.",
+    "installing": "Instalando o lastGLANCE {{version}}…",
+    "details": "Detalhes"
   },
   "localIntegrations": {
     "title": "Neste computador",

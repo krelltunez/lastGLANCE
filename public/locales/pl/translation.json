@@ -787,7 +787,33 @@
     "shortcutPlaceholder": "Kliknij, a potem naciśnij skrót…",
     "shortcutClear": "Wyczyść",
     "shortcutNeedsModifier": "Dodaj Ctrl, Alt lub Cmd, aby skrót nie przeszkadzał w pisaniu.",
-    "shortcutTaken": "Nie udało się ustawić tego skrótu. Może używa go już inna aplikacja."
+    "shortcutTaken": "Nie udało się ustawić tego skrótu. Może używa go już inna aplikacja.",
+    "updates": "Aktualizacje",
+    "updateAvailable": "Dostępna aktualizacja: v{{version}}",
+    "updateCurrentVersion": "Masz wersję v{{version}}",
+    "updateReleaseNotes": "Informacje o wersji",
+    "updateCheck": "Sprawdź aktualizacje",
+    "updateChecking": "Sprawdzanie aktualizacji…",
+    "updateUpToDate": "lastGLANCE jest aktualny",
+    "updateLastChecked": "Ostatnio sprawdzono: {{time}}",
+    "updateDownload": "Pobierz aktualizację",
+    "updateDownloading": "Pobieranie v{{version}}… {{percent}}%",
+    "updateReady": "Wersja v{{version}} jest gotowa do instalacji",
+    "updateReadyHint": "Uruchom lastGLANCE ponownie, aby dokończyć aktualizację. Zostanie też zainstalowana przy następnym zamknięciu aplikacji.",
+    "updateRestart": "Uruchom ponownie i zaktualizuj",
+    "updateInstallsOnQuit": "Wersja v{{version}} zostanie zainstalowana po zamknięciu aplikacji",
+    "updateFailed": "Nie udało się dokończyć aktualizacji",
+    "updateFailedHint": "Sprawdź połączenie i spróbuj ponownie albo pobierz ją ze strony wydania.",
+    "updateRetry": "Spróbuj ponownie",
+    "updateAutoDownload": "Pobieraj aktualizacje automatycznie",
+    "updateAutoDownloadHint": "Nowe wersje są pobierane w tle i instalowane przy ponownym uruchomieniu lub zamknięciu aplikacji. Gdy ta opcja jest wyłączona, lastGLANCE nadal informuje o nowej wersji i czeka, aż ją pobierzesz.",
+    "updateReadyHintPackage": "Uruchom lastGLANCE ponownie, aby ją zainstalować. System poprosi o hasło.",
+    "updateInstalling": "Instalowanie wersji v{{version}}…",
+    "updateInstallingHint": "Wpisz hasło, gdy system o nie poprosi. Po zakończeniu lastGLANCE uruchomi się ponownie.",
+    "updateInstallFailed": "Nie udało się jej zainstalować. Spróbuj ponownie lub zainstaluj plik .deb ze strony wydania.",
+    "updateInstallingHintRestart": "lastGLANCE uruchomi się ponownie, gdy tylko aktualizacja będzie gotowa do instalacji.",
+    "updateInstallFailedRestart": "Nie udało się jej zainstalować. Spróbuj ponownie lub pobierz ją ze strony wydania.",
+    "updateAutoDownloadHintPackage": "Nowe wersje są pobierane w tle i instalowane, gdy uruchomisz aplikację ponownie, aby ją zaktualizować; wymaga to podania hasła. Gdy ta opcja jest wyłączona, lastGLANCE nadal informuje o nowej wersji i czeka, aż ją pobierzesz."
   },
   "people": {
     "close": "Zamknij",
@@ -1084,7 +1110,8 @@
     "trayMarkDone": "Oznacz jako zrobione",
     "trayNothingDue": "Nic do zrobienia",
     "trayMcpUndo": "Cofnij zmiany asystentów",
-    "trayMcpOff": "Wyłącz dostęp asystentów"
+    "trayMcpOff": "Wyłącz dostęp asystentów",
+    "trayRestartToUpdate": "Uruchom ponownie i zaktualizuj"
   },
   "tray": {
     "overdue": "Po terminie: {{count}}",
@@ -1099,7 +1126,10 @@
   "update": {
     "available": "lastGLANCE {{version}} jest dostępny.",
     "download": "Pobierz",
-    "dismiss": "Zamknij"
+    "dismiss": "Zamknij",
+    "ready": "lastGLANCE {{version}} jest gotowy do instalacji.",
+    "installing": "Instalowanie lastGLANCE {{version}}…",
+    "details": "Szczegóły"
   },
   "localIntegrations": {
     "title": "Na tym komputerze",

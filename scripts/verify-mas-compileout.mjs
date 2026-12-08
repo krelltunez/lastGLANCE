@@ -11,7 +11,11 @@
 // --mas: the setup modules are not in app.asar, no renderer bundle holds the
 // button's code, and the bridge is not in Resources. --direct: all three are
 // there (so the check cannot pass by looking in the wrong place), except the
-// bridge on Linux, which never carries it. The path is a .app, or the folder
+// bridge on Linux, which never carries it.
+//
+// The in-app updater too (docs/desktop-auto-update.md): its main-process
+// modules and the electron-updater package are absent from a MAS app.asar,
+// and so is Resources/app-update.yml (the feed); a direct build has them all. The path is a .app, or the folder
 // holding app.asar (dist-app/linux-unpacked/resources, win-unpacked/resources).
 import { existsSync } from 'node:fs'
 import path from 'node:path'
@@ -65,6 +69,21 @@ const bridge = path.join(resources, 'mcp-bridge', 'bridge.js')
 const linux = /linux-unpacked/.test(resources)
 const shouldCarry = !mas && !linux
 check(existsSync(bridge) === shouldCarry, `the MCP bridge ${shouldCarry ? 'is' : 'is not'} in Resources${linux ? ' (Linux never carries it)' : ''}`)
+
+// The in-app updater. The Mac App Store delivers its own updates and rejects
+// an app that carries another mechanism, so the store artifact has none of
+// it: not the modules, not the library, not the feed they would read. A
+// direct build without any one of these would install and never update.
+for (const module of ['/dist-electron/appUpdater.js', '/dist-electron/appUpdaterController.js', '/dist-electron/appUpdaterDeb.js']) {
+  check(entries.has(module) === !mas, `${module} ${mas ? 'is not' : 'is'} in app.asar`)
+}
+check(entries.has('/node_modules/electron-updater/package.json') === !mas, `the electron-updater package ${mas ? 'is not' : 'is'} in app.asar`)
+// Its nested copies too: electron-builder leaves a nested node_modules out of
+// its parent's pattern, and without them the library fails to load.
+for (const nested of ['electron-updater/node_modules/semver', 'builder-util-runtime/node_modules/sax']) {
+  check(entries.has(`/node_modules/${nested}/package.json`) === !mas, `${nested} ${mas ? 'is not' : 'is'} in app.asar`)
+}
+check(existsSync(path.join(resources, 'app-update.yml')) === !mas, `the update feed (Resources/app-update.yml) ${mas ? 'is not' : 'is'} there`)
 
 if (failures.length) {
   console.error(`\n${failures.length} check(s) failed`)

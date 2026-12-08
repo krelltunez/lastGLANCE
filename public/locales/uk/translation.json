@@ -787,7 +787,33 @@
     "shortcutPlaceholder": "Клацніть, потім натисніть скорочення…",
     "shortcutClear": "Очистити",
     "shortcutNeedsModifier": "Додайте Ctrl, Alt або Cmd, щоб скорочення не заважало набору тексту.",
-    "shortcutTaken": "Не вдалося призначити це скорочення. Можливо, його вже використовує інший застосунок."
+    "shortcutTaken": "Не вдалося призначити це скорочення. Можливо, його вже використовує інший застосунок.",
+    "updates": "Оновлення",
+    "updateAvailable": "Доступне оновлення: v{{version}}",
+    "updateCurrentVersion": "У вас v{{version}}",
+    "updateReleaseNotes": "Примітки до випуску",
+    "updateCheck": "Перевірити оновлення",
+    "updateChecking": "Перевірка оновлень…",
+    "updateUpToDate": "lastGLANCE оновлено до останньої версії",
+    "updateLastChecked": "Остання перевірка: {{time}}",
+    "updateDownload": "Завантажити оновлення",
+    "updateDownloading": "Завантаження v{{version}}… {{percent}}%",
+    "updateReady": "v{{version}} готова до встановлення",
+    "updateReadyHint": "Перезапустіть lastGLANCE, щоб завершити оновлення. Воно також встановиться під час наступного виходу.",
+    "updateRestart": "Перезапустити й оновити",
+    "updateInstallsOnQuit": "v{{version}} буде встановлено під час виходу",
+    "updateFailed": "Не вдалося завершити оновлення",
+    "updateFailedHint": "Перевірте з'єднання і спробуйте ще раз або завантажте його зі сторінки випуску.",
+    "updateRetry": "Спробувати ще раз",
+    "updateAutoDownload": "Завантажувати оновлення автоматично",
+    "updateAutoDownloadHint": "Нові версії завантажуються у фоновому режимі та встановлюються під час перезапуску або виходу. Якщо вимкнено, lastGLANCE все одно повідомляє про нову версію і чекає, доки ви її завантажите.",
+    "updateReadyHintPackage": "Перезапустіть lastGLANCE, щоб установити його. Система попросить ваш пароль.",
+    "updateInstalling": "Встановлення v{{version}}…",
+    "updateInstallingHint": "Введіть пароль, коли система попросить. Після завершення lastGLANCE перезапуститься.",
+    "updateInstallFailed": "Не вдалося встановити. Спробуйте ще раз або встановіть .deb зі сторінки випуску.",
+    "updateInstallingHintRestart": "lastGLANCE перезапуститься, щойно оновлення буде готове до встановлення.",
+    "updateInstallFailedRestart": "Не вдалося встановити. Спробуйте ще раз або завантажте його зі сторінки випуску.",
+    "updateAutoDownloadHintPackage": "Нові версії завантажуються у фоновому режимі та встановлюються, коли ви перезапускаєте застосунок для оновлення; для цього потрібен пароль. Якщо вимкнено, lastGLANCE однаково повідомляє про нову версію та чекає, доки ви її завантажите."
   },
   "people": {
     "close": "Закрити",
@@ -1084,7 +1110,8 @@
     "trayMarkDone": "Позначити виконаним",
     "trayNothingDue": "Нічого не чекає",
     "trayMcpUndo": "Скасувати зміни асистентів",
-    "trayMcpOff": "Вимкнути доступ асистентів"
+    "trayMcpOff": "Вимкнути доступ асистентів",
+    "trayRestartToUpdate": "Перезапустити й оновити"
   },
   "tray": {
     "overdue": "Протерміновано: {{count}}",
@@ -1099,7 +1126,10 @@
   "update": {
     "available": "Доступна версія lastGLANCE {{version}}.",
     "download": "Завантажити",
-    "dismiss": "Закрити"
+    "dismiss": "Закрити",
+    "ready": "lastGLANCE {{version}} готовий до встановлення.",
+    "installing": "Встановлення lastGLANCE {{version}}…",
+    "details": "Докладніше"
   },
   "localIntegrations": {
     "title": "На цьому комп’ютері",

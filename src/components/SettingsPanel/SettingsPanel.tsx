@@ -33,6 +33,8 @@ import { ClockTimePicker } from '@/components/ClockTimePicker/ClockTimePicker'
 import { Description, Field, Segmented } from './controls'
 import { LocalIntegrationsPanel } from '@/components/LocalIntegrations/LocalIntegrationsPanel'
 import { LOCAL_INTEGRATIONS_UI } from '@/native/localIntegrations'
+import { DesktopUpdateSection } from '@/components/DesktopUpdateSection/DesktopUpdateSection'
+import type { AppUpdates } from '@/hooks/useAppUpdates'
 
 export type ThemePref = 'light' | 'dark' | 'system'
 
@@ -61,6 +63,8 @@ interface Props {
   onUserMutated: () => void
   /** A backup restore or sample-data clear replaced the local data. */
   onImported: () => void
+  /** The desktop app's in-app updater (useAppUpdates); shown under About where the build updates itself. */
+  updates?: AppUpdates
 }
 
 /**
@@ -358,6 +362,15 @@ export function SettingsPanel(props: Props) {
             icon={<Info size={16} />} title={t('settings.about')}
             summary={`v${__APP_VERSION__}`}
           >
+            {/* A desktop build that updates itself shows the updater
+                (docs/desktop-auto-update.md). The builds that do not keep the
+                release notice's card. */}
+            {props.updates?.supported === true && (
+              <>
+                <DesktopUpdateSection updates={props.updates} />
+                <div className="border-t border-slate-100 dark:border-slate-700/40" />
+              </>
+            )}
             <SubscriptionStatus billing={props.billing} />
             <div className="border-t border-slate-100 dark:border-slate-700/40" />
             <HelpContent onOpenShortcuts={props.onOpenShortcuts} />

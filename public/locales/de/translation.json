@@ -755,7 +755,33 @@
     "shortcutPlaceholder": "Klicken, dann Tastenkürzel drücken…",
     "shortcutClear": "Löschen",
     "shortcutNeedsModifier": "Nimm Strg, Alt oder Cmd dazu, damit das Kürzel beim Tippen nicht stört.",
-    "shortcutTaken": "Dieses Kürzel ließ sich nicht festlegen. Vielleicht nutzt es schon eine andere App."
+    "shortcutTaken": "Dieses Kürzel ließ sich nicht festlegen. Vielleicht nutzt es schon eine andere App.",
+    "updates": "Updates",
+    "updateAvailable": "Update verfügbar: v{{version}}",
+    "updateCurrentVersion": "Sie verwenden v{{version}}",
+    "updateReleaseNotes": "Versionshinweise",
+    "updateCheck": "Nach Updates suchen",
+    "updateChecking": "Suche nach Updates…",
+    "updateUpToDate": "lastGLANCE ist auf dem neuesten Stand",
+    "updateLastChecked": "Zuletzt geprüft: {{time}}",
+    "updateDownload": "Update herunterladen",
+    "updateDownloading": "v{{version}} wird heruntergeladen… {{percent}} %",
+    "updateReady": "v{{version}} kann installiert werden",
+    "updateReadyHint": "Starten Sie lastGLANCE neu, um das Update abzuschließen. Es wird auch beim nächsten Beenden installiert.",
+    "updateRestart": "Neu starten und aktualisieren",
+    "updateInstallsOnQuit": "v{{version}} wird beim Beenden installiert",
+    "updateFailed": "Das Update konnte nicht abgeschlossen werden",
+    "updateFailedHint": "Prüfen Sie Ihre Verbindung und versuchen Sie es erneut, oder laden Sie es von der Release-Seite herunter.",
+    "updateRetry": "Erneut versuchen",
+    "updateAutoDownload": "Updates automatisch herunterladen",
+    "updateAutoDownloadHint": "Neue Versionen werden im Hintergrund heruntergeladen und beim Neustart oder Beenden installiert. Ist dies ausgeschaltet, weist lastGLANCE weiterhin auf eine neue Version hin und wartet, bis Sie sie herunterladen.",
+    "updateReadyHintPackage": "Starten Sie lastGLANCE neu, um es zu installieren. Ihr System fragt nach Ihrem Passwort.",
+    "updateInstalling": "v{{version}} wird installiert…",
+    "updateInstallingHint": "Geben Sie Ihr Passwort ein, wenn Ihr System danach fragt. lastGLANCE startet anschließend neu.",
+    "updateInstallFailed": "Die Installation ist fehlgeschlagen. Versuchen Sie es erneut, oder installieren Sie die .deb-Datei von der Release-Seite.",
+    "updateInstallingHintRestart": "lastGLANCE startet neu, sobald das Update zur Installation bereit ist.",
+    "updateInstallFailedRestart": "Die Installation ist fehlgeschlagen. Versuchen Sie es erneut, oder laden Sie es von der Release-Seite herunter.",
+    "updateAutoDownloadHintPackage": "Neue Versionen werden im Hintergrund heruntergeladen und installiert, wenn Sie zum Aktualisieren neu starten; dabei wird Ihr Passwort abgefragt. Ist dies ausgeschaltet, weist lastGLANCE weiterhin auf eine neue Version hin und wartet, bis Sie sie herunterladen."
   },
   "people": {
     "close": "Schließen",
@@ -1038,7 +1064,8 @@
     "trayMarkDone": "Als erledigt markieren",
     "trayNothingDue": "Nichts fällig",
     "trayMcpUndo": "Änderungen durch Assistenten rückgängig machen",
-    "trayMcpOff": "Zugriff für Assistenten ausschalten"
+    "trayMcpOff": "Zugriff für Assistenten ausschalten",
+    "trayRestartToUpdate": "Neu starten und aktualisieren"
   },
   "tray": {
     "overdue": "Überfällig: {{count}}",
@@ -1053,7 +1080,10 @@
   "update": {
     "available": "lastGLANCE {{version}} ist verfügbar.",
     "download": "Herunterladen",
-    "dismiss": "Schließen"
+    "dismiss": "Schließen",
+    "ready": "lastGLANCE {{version}} kann installiert werden.",
+    "installing": "lastGLANCE {{version}} wird installiert…",
+    "details": "Details"
   },
   "localIntegrations": {
     "title": "Auf diesem Computer",
