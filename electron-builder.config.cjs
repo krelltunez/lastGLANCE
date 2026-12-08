@@ -73,6 +73,36 @@ const MAIN_RUNTIME_PACKAGES = [
   'ws',
 ];
 
+// The in-app updater's library (electron/appUpdater.ts loads it dynamically;
+// docs/desktop-auto-update.md) with everything it loads in turn. Direct builds
+// only: the Mac App Store delivers its own updates and rejects an app that
+// carries another mechanism, so the store package has none of it.
+// builderConfig.test.ts holds these lists to the library's dependency closure.
+const UPDATER_RUNTIME_PACKAGES = [
+  'electron-updater',
+  'builder-util-runtime',
+  'debug',
+  'ms',
+  'fs-extra',
+  'graceful-fs',
+  'jsonfile',
+  'universalify',
+  'js-yaml',
+  'argparse',
+  'lazy-val',
+  'lodash.escaperegexp',
+  'lodash.isequal',
+  'tiny-typed-emitter',
+];
+// The versions npm nested inside a package rather than at the top level
+// (electron-updater's semver, builder-util-runtime's sax). A `node_modules/x/**/*`
+// pattern does not reach a node_modules folder inside x, so each is copied by
+// a file set of its own: without sax the packaged updater did not load.
+const UPDATER_NESTED_PACKAGES = [
+  'electron-updater/node_modules/semver',
+  'builder-util-runtime/node_modules/sax',
+];
+
 module.exports = {
   // com.lastglance.app matches Android. The MAS build switches to
   // com.lastglance, the iOS bundle id, for Universal Purchase. appId is global
@@ -112,12 +142,36 @@ module.exports = {
     'node_modules/@glance-apps/billing/package.json',
     'node_modules/@glance-apps/billing/dist/electron-main/**/*',
     ...MAIN_RUNTIME_PACKAGES.map((name) => `node_modules/${name}/**/*`),
+    ...(isMasBuild ? [] : UPDATER_RUNTIME_PACKAGES.map((name) => `node_modules/${name}/**/*`)),
+    ...(isMasBuild ? [] : UPDATER_NESTED_PACKAGES.map((rel) => ({ from: `node_modules/${rel}`, to: `node_modules/${rel}`, filter: ['**/*'] }))),
     // The Claude Desktop setup is left out of the Mac App Store build
     // (docs/mcp-and-stream-deck.md, section 7: the app must not install or run
     // code there). Top-level negations: a per-target files array is a separate
     // matcher whose negations do not compose (dayGLANCE's finding).
-    ...(isMasBuild ? ['!dist-electron/mcpDesktopSetup*', '!dist-electron/mcpDesktopConfig*'] : []),
+    //
+    // The in-app updater (electron/appUpdater*.ts) is excluded the same way,
+    // with the library it drives: the Mac App Store delivers its own updates.
+    // main.ts loads the module dynamically, so its absence is a no-op
+    // (docs/desktop-auto-update.md).
+    ...(isMasBuild ? [
+      '!dist-electron/mcpDesktopSetup*',
+      '!dist-electron/mcpDesktopConfig*',
+      '!dist-electron/appUpdater*',
+      '!**/node_modules/electron-updater/**',
+    ] : []),
   ],
+  // Where the in-app updater looks for a newer version: this repository's
+  // GitHub releases. Declaring it does two things at build time, and neither
+  // is an upload (CI passes --publish never; the release job attaches the
+  // files). It writes resources/app-update.yml into the app, which is how the
+  // packaged updater knows the feed, and it writes the update metadata beside
+  // the installers: latest.yml (Windows), latest-mac.yml, latest-linux.yml and
+  // latest-linux-arm64.yml. Those name each installer with its size and
+  // sha512, and the release must carry them or installed apps cannot update
+  // (docs/releasing-desktop.md).
+  //
+  // null for the Mac App Store build: no feed is written into that bundle.
+  publish: isMasBuild ? null : { provider: 'github', owner: 'krelltunez', repo: 'lastGLANCE' },
   // The tray icons (section 7), outside the asar so nativeImage reads them
   // from process.resourcesPath/tray.
   extraResources: [{ from: 'electron/resources/tray', to: 'tray' }],
@@ -167,6 +221,17 @@ module.exports = {
     extraResources: [MCP_BRIDGE_RESOURCE],
     icon: 'electron/resources/icon.png',
     target: [{ target: 'nsis' }],
+  },
+  nsis: {
+    // No spaces in the installer's name, and that is load-bearing for updates.
+    // The default is "lastGLANCE Setup 3.3.2.exe". GitHub renames an uploaded
+    // asset with spaces (to lastGLANCE.Setup.3.3.2.exe), while latest.yml,
+    // written at build time, would name it lastGLANCE-Setup-3.3.2.exe: the
+    // updater would then ask for a file the release does not have. This
+    // pattern is the name the release assets have always ended up with, so the
+    // file, latest.yml and the published asset agree, and existing download
+    // links keep working.
+    artifactName: '${productName}.Setup.${version}.${ext}',
   },
   // The AppImage's own options: forces the arch into every AppImage name (x64
   // otherwise loses its suffix and gets downloaded onto ARM), without renaming

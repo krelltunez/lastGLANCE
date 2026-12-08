@@ -46,6 +46,7 @@ export const SHELL_LABEL_KEYS = [
   'trayNothingDue',
   'trayMcpUndo',
   'trayMcpOff',
+  'trayRestartToUpdate',
 ] as const;
 
 export type ApplicationMenuLabelKey = typeof APPLICATION_MENU_LABEL_KEYS[number];

@@ -755,7 +755,33 @@
     "shortcutPlaceholder": "Click, then press a shortcut…",
     "shortcutClear": "Clear",
     "shortcutNeedsModifier": "Include Ctrl, Alt or Cmd, so the shortcut doesn't get in the way of typing.",
-    "shortcutTaken": "That shortcut couldn't be set. Another app may already use it."
+    "shortcutTaken": "That shortcut couldn't be set. Another app may already use it.",
+    "updates": "Updates",
+    "updateAvailable": "Update available: v{{version}}",
+    "updateCurrentVersion": "You’re on v{{version}}",
+    "updateReleaseNotes": "Release notes",
+    "updateCheck": "Check for updates",
+    "updateChecking": "Checking for updates…",
+    "updateUpToDate": "lastGLANCE is up to date",
+    "updateLastChecked": "Last checked {{time}}",
+    "updateDownload": "Download update",
+    "updateDownloading": "Downloading v{{version}}… {{percent}}%",
+    "updateReady": "v{{version}} is ready to install",
+    "updateReadyHint": "Restart lastGLANCE to finish updating. It also installs the next time you quit.",
+    "updateRestart": "Restart to update",
+    "updateInstallsOnQuit": "v{{version}} will be installed when you quit",
+    "updateFailed": "The update could not be completed",
+    "updateFailedHint": "Check your connection and try again, or download it from the release page.",
+    "updateRetry": "Try again",
+    "updateAutoDownload": "Download updates automatically",
+    "updateAutoDownloadHint": "New versions are downloaded in the background and installed when you restart or quit. When this is off, lastGLANCE still tells you about a new version and waits for you to download it.",
+    "updateReadyHintPackage": "Restart lastGLANCE to install it. Your system will ask for your password.",
+    "updateInstalling": "Installing v{{version}}…",
+    "updateInstallingHint": "Enter your password when your system asks. lastGLANCE restarts when it is done.",
+    "updateInstallFailed": "It could not be installed. Try again, or install the .deb from the release page.",
+    "updateInstallingHintRestart": "lastGLANCE restarts as soon as the update is ready to install.",
+    "updateInstallFailedRestart": "It could not be installed. Try again, or download it from the release page.",
+    "updateAutoDownloadHintPackage": "New versions are downloaded in the background and installed when you restart to update, which asks for your password. When this is off, lastGLANCE still tells you about a new version and waits for you to download it."
   },
   "people": {
     "close": "Close",
@@ -1038,7 +1064,8 @@
     "trayMarkDone": "Mark done",
     "trayNothingDue": "Nothing due",
     "trayMcpUndo": "Undo assistant changes",
-    "trayMcpOff": "Turn off assistant access"
+    "trayMcpOff": "Turn off assistant access",
+    "trayRestartToUpdate": "Restart to update"
   },
   "tray": {
     "overdue": "Overdue: {{count}}",
@@ -1053,7 +1080,10 @@
   "update": {
     "available": "lastGLANCE {{version}} is available.",
     "download": "Download",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "ready": "lastGLANCE {{version}} is ready to install.",
+    "installing": "Installing lastGLANCE {{version}}…",
+    "details": "Details"
   },
   "localIntegrations": {
     "title": "On this computer",

@@ -149,4 +149,23 @@ contextBridge.exposeInMainWorld('lastGlanceDesktop', {
     makeDir: (options: { path: string; container?: string }) => ipcRenderer.invoke('icloud:make-dir', options),
     onChanged: (listener: (payload: unknown) => void) => subscribe('icloud:changed', listener),
   },
+  // In-app updates (direct-download builds; electron/appUpdater.ts). The main
+  // process owns the updater: the page reads a snapshot and asks for a check,
+  // a download, or a restart, and only the main window is answered. Every call
+  // resolves to the snapshot { supported, installsOnQuit, phase, version,
+  // percent, error, checkedAt, checkFailed, autoDownload, currentVersion,
+  // releaseUrl }; `supported: false` is a build that does not update itself
+  // (an unpacked directory, a development run). `installsOnQuit: false` is a
+  // .deb, whose install asks for a password and so waits for the user
+  // (electron/appUpdaterDeb.ts). The Mac App Store build has no listener
+  // behind these channels at all, and the page does not call them there
+  // (src/hooks/useAppUpdates.ts).
+  updater: {
+    get: () => ipcRenderer.invoke('updater:get'),
+    check: () => ipcRenderer.invoke('updater:check'),
+    download: () => ipcRenderer.invoke('updater:download'),
+    install: () => ipcRenderer.invoke('updater:install'),
+    setAutoDownload: (value: boolean) => ipcRenderer.invoke('updater:set-auto-download', value),
+    onState: (listener: (snapshot: unknown) => void) => subscribe('updater:state', listener),
+  },
 });

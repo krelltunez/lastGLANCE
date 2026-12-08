@@ -755,7 +755,33 @@
     "shortcutPlaceholder": "点击后按下快捷键…",
     "shortcutClear": "清除",
     "shortcutNeedsModifier": "请包含 Ctrl、Alt 或 Cmd，以免快捷键妨碍打字。",
-    "shortcutTaken": "无法设置该快捷键，可能已有其他应用在使用。"
+    "shortcutTaken": "无法设置该快捷键，可能已有其他应用在使用。",
+    "updates": "更新",
+    "updateAvailable": "有可用更新：v{{version}}",
+    "updateCurrentVersion": "当前版本：v{{version}}",
+    "updateReleaseNotes": "发行说明",
+    "updateCheck": "检查更新",
+    "updateChecking": "正在检查更新…",
+    "updateUpToDate": "lastGLANCE 已是最新版本",
+    "updateLastChecked": "上次检查：{{time}}",
+    "updateDownload": "下载更新",
+    "updateDownloading": "正在下载 v{{version}}… {{percent}}%",
+    "updateReady": "v{{version}} 已可安装",
+    "updateReadyHint": "重新启动 lastGLANCE 以完成更新。下次退出时也会自动安装。",
+    "updateRestart": "重新启动并更新",
+    "updateInstallsOnQuit": "v{{version}} 将在退出时安装",
+    "updateFailed": "无法完成更新",
+    "updateFailedHint": "请检查网络连接后重试，或从发行页面下载。",
+    "updateRetry": "重试",
+    "updateAutoDownload": "自动下载更新",
+    "updateAutoDownloadHint": "新版本会在后台下载，并在重新启动或退出时安装。关闭此项后，lastGLANCE 仍会提示有新版本，并等待你手动下载。",
+    "updateReadyHintPackage": "重新启动 lastGLANCE 以安装更新。系统会要求输入密码。",
+    "updateInstalling": "正在安装 v{{version}}…",
+    "updateInstallingHint": "系统提示时请输入密码。安装完成后 lastGLANCE 会重新启动。",
+    "updateInstallFailed": "无法安装。请重试，或从发布页面安装 .deb。",
+    "updateInstallingHintRestart": "更新准备好安装后，lastGLANCE 会立即重新启动。",
+    "updateInstallFailedRestart": "无法安装。请重试，或从发布页面下载。",
+    "updateAutoDownloadHintPackage": "新版本会在后台下载，并在你重新启动以更新时安装，届时需要输入密码。关闭后，lastGLANCE 仍会提示有新版本，并等待你下载。"
   },
   "people": {
     "close": "关闭",
@@ -1038,7 +1064,8 @@
     "trayMarkDone": "标记为完成",
     "trayNothingDue": "暂无到期事项",
     "trayMcpUndo": "撤销助手的修改",
-    "trayMcpOff": "关闭助手访问"
+    "trayMcpOff": "关闭助手访问",
+    "trayRestartToUpdate": "重新启动并更新"
   },
   "tray": {
     "overdue": "已逾期：{{count}}",
@@ -1053,7 +1080,10 @@
   "update": {
     "available": "lastGLANCE {{version}} 已推出。",
     "download": "下载",
-    "dismiss": "关闭"
+    "dismiss": "关闭",
+    "ready": "lastGLANCE {{version}} 已可安装。",
+    "installing": "正在安装 lastGLANCE {{version}}…",
+    "details": "详情"
   },
   "localIntegrations": {
     "title": "在这台电脑上",

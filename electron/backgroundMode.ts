@@ -33,10 +33,16 @@ export interface DesktopSettings {
   /** Global shortcuts (Electron accelerators); '' for none. */
   popupShortcut: string;
   windowShortcut: string;
+  /**
+   * Download a newer version when a check finds one (appUpdaterController.ts).
+   * Off still checks and offers it; nothing is fetched until the user asks.
+   */
+  autoDownloadUpdates: boolean;
 }
 
 export const DEFAULT_DESKTOP_SETTINGS: DesktopSettings = {
   keepRunning: true, openAtLogin: false, backgroundNoticeShown: false, popupShortcut: '', windowShortcut: '',
+  autoDownloadUpdates: true,
 };
 
 /** A plausible accelerator: modifiers and one key joined by "+", nothing else. */
@@ -46,12 +52,13 @@ export function isAcceleratorText(value: unknown): value is string {
 
 export function parseDesktopSettings(raw: unknown): DesktopSettings {
   const s = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {};
-  const bool = (key: 'keepRunning' | 'openAtLogin' | 'backgroundNoticeShown') =>
+  const bool = (key: 'keepRunning' | 'openAtLogin' | 'backgroundNoticeShown' | 'autoDownloadUpdates') =>
     (typeof s[key] === 'boolean' ? s[key] as boolean : DEFAULT_DESKTOP_SETTINGS[key]);
   const shortcut = (key: 'popupShortcut' | 'windowShortcut') => (isAcceleratorText(s[key]) ? s[key] as string : '');
   return {
     keepRunning: bool('keepRunning'), openAtLogin: bool('openAtLogin'), backgroundNoticeShown: bool('backgroundNoticeShown'),
     popupShortcut: shortcut('popupShortcut'), windowShortcut: shortcut('windowShortcut'),
+    autoDownloadUpdates: bool('autoDownloadUpdates'),
   };
 }
 

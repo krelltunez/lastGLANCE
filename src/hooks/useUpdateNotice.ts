@@ -6,6 +6,12 @@ import { desktopBridge } from '@/native/desktop'
 // newer release that has a download for this OS, or null. Dismissing hides
 // that version for good; a newer one shows again. Off the desktop, and on the
 // Mac App Store build, there is never anything to show.
+//
+// Since the in-app updater (docs/desktop-auto-update.md) this is its fallback,
+// and useAppUpdates.ts decides when it runs (`active`): in a build that does
+// not update itself, and beside the updater while the updater's feed is not
+// answering, so a broken feed costs the in-app install and not the news that a
+// version exists.
 
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000
 const FIRST_CHECK_MS = 15 * 1000
@@ -16,16 +22,25 @@ export interface UpdateNotice {
   url: string
 }
 
-function dismissedVersion(): string | null {
+/** The version the user dismissed, from the notice or the updater; both share it. */
+export function dismissedVersion(): string | null {
   try { return localStorage.getItem(DISMISSED_KEY) } catch { return null }
 }
 
-export function useUpdateNotice(): { update: UpdateNotice | null; dismiss: () => void } {
+/** Remember (or, with null, forget) a dismissed version. */
+export function setDismissedVersion(version: string | null): void {
+  try {
+    if (version) localStorage.setItem(DISMISSED_KEY, version)
+    else localStorage.removeItem(DISMISSED_KEY)
+  } catch { /* this session only */ }
+}
+
+export function useUpdateNotice(active = true): { update: UpdateNotice | null; dismiss: () => void } {
   const [update, setUpdate] = useState<UpdateNotice | null>(null)
 
   useEffect(() => {
     const desktop = desktopBridge()
-    if (!desktop || desktop.info.isMAS) return
+    if (!active || !desktop || desktop.info.isMAS) { setUpdate(null); return }
     let live = true
     const check = () => {
       desktop.shell.latestRelease().then((r) => {
@@ -43,11 +58,11 @@ export function useUpdateNotice(): { update: UpdateNotice | null; dismiss: () =>
       clearInterval(every)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [])
+  }, [active])
 
   const dismiss = useCallback(() => {
     setUpdate((u) => {
-      if (u) { try { localStorage.setItem(DISMISSED_KEY, u.version) } catch { /* this session only */ } }
+      if (u) setDismissedVersion(u.version)
       return null
     })
   }, [])
