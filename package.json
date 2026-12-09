@@ -3,7 +3,7 @@
   "desktopName": "lastglance.desktop",
   "private": true,
   "license": "MIT",
-  "version": "3.3.2",
+  "version": "3.4.0",
   "description": "When did you last...? A last-done tracker for the things that matter.",
   "homepage": "https://www.glance-apps.com/lastglance",
   "main": "dist-electron/main.js",
