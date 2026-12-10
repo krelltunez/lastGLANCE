@@ -321,10 +321,10 @@ The `api/` directory contains a lightweight server-side proxy (`webdav-proxy.js`
 All data is stored locally in IndexedDB (via Dexie). Cloud sync is optional and configured in **Settings > Cloud Sync**.
 
 **Supported providers:**
-- Generic WebDAV (pCloud, Seafile, self-hosted, etc.)
+- Generic WebDAV (pCloud, Seafile, self-hosted, etc.): any server that stores ordinary files. Calendar-only servers such as Radicale and Baïkal accept only calendar and contact data, so they refuse the sync file (usually with a 403)
 - Nextcloud (uses the native WebDAV endpoint)
 - Koofr (self-hosted app recommended; Koofr blocks browser requests from Vercel-hosted origins)
-- [GLANCEvault](https://github.com/glance-apps/glance-vault), a sync server you host, always end-to-end encrypted
+- [GLANCEvault](#glancevault-beta) (beta), the sync we recommend if you self-host
 - iCloud (iPhone and iPad): on by default, nothing to set up. Every device signed in to your Apple ID stays in step, and each has its own off switch. A fresh install that finds your data in iCloud asks before restoring it. See [docs/icloud-sync.md](docs/icloud-sync.md)
 - Direct Access: a folder that Syncthing, Nextcloud, Google Drive, Dropbox, OneDrive or FolderSync already keeps in step across your devices (Android: pick the folder; iPhone and iPad: pick the file). See [docs/direct-access.md](docs/direct-access.md)
 
@@ -342,6 +342,12 @@ GLANCE/lastglance/
 People syncs on every road chores do, as its own file or vault app so older versions never see it: `lastglance-people.json` next to the chore file on WebDAV, in iCloud and in a Direct Access folder (on iPhone and iPad you choose or create that file too), and the `lastglance-people` app on GLANCEvault. **Settings > People** can keep People off a vault you share.
 
 **Encryption:** end-to-end AES-256-GCM encryption is optional for WebDAV and Direct Access, and always on for GLANCEvault. iCloud files are protected by Apple's iCloud encryption instead. When enabled, the sync files and all backup files are encrypted before upload; People uses the same key as chores. The passphrase never leaves the device, and there is no recovery mechanism, so store it somewhere safe.
+
+### GLANCEvault (Beta)
+
+[GLANCEvault](https://github.com/glance-apps/glance-vault) is a database sync server we designed for the GLANCE apps, and the sync we recommend if you self-host. Instead of passing one file back and forth, it stores your data as individual records, so devices send only what changed and pick up each other's edits in real time. Everything is end-to-end encrypted with your sync passphrase before it leaves the device. It runs alongside WebDAV and never modifies your WebDAV data, so you can try it without giving WebDAV up.
+
+**Setup:** install the server by following the [GLANCEvault repository](https://github.com/glance-apps/glance-vault). Then, in lastGLANCE, open **Settings > Cloud Sync**, switch on **Sync via GLANCEvault**, and enter the vault URL, device token and account ID.
 
 ---
 

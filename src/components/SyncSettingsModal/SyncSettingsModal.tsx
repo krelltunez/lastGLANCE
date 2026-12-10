@@ -790,8 +790,8 @@ export function SyncSettingsModal({ engine, dbEngine, syncError, syncErrorCode, 
               GLANCEvault (beta)
             </h3>
             {!(vaultEnabled && vaultPro) && (
-              <p className="text-xs text-amber-600 dark:text-amber-400">
-                ⚠️ Experimental. Requires a self-hosted GLANCEvault server, or a GLANCEvault Pro account key. Not recommended for most users.
+              <p className="text-xs text-slate-400 dark:text-slate-500">
+                Requires a self-hosted GLANCEvault server.
               </p>
             )}
             <div className="flex items-center justify-between gap-3 py-1">
