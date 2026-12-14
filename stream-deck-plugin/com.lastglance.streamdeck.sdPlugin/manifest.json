@@ -8,7 +8,7 @@
   "CategoryIcon": "imgs/plugin/category",
   "Icon": "imgs/plugin/icon",
   "CodePath": "bin/plugin.js",
-  "SDKVersion": 2,
+  "SDKVersion": 3,
   "Software": {
     "MinimumVersion": "7.1"
   },

@@ -117,7 +117,16 @@ The same workflow packs the Stream Deck plugin and adds
 own, not the app's: when the plugin changed, bump `Version` in
 `stream-deck-plugin/com.lastglance.streamdeck.sdPlugin/manifest.json` (four
 parts, `1.0.1.0`) and `version` in `stream-deck-plugin/package.json` before
-tagging. To publish it on the Elgato Marketplace, a manual step:
+tagging.
+
+The Marketplace takes only DRM-protected plugins, and the manifest is what
+turns DRM on: `SDKVersion` 3, `UUID` equal to the plugin's identifier, and
+`Software.MinimumVersion` 6.9 or later (it is 7.1). Maker Console encrypts the
+files when it processes the upload, so the plugin must never read its own
+`manifest.json` at runtime or write into its `.sdPlugin` folder (the SDK's
+`logs/` is made at runtime and is fine). The GitHub release's
+`.streamDeckPlugin` stays unprotected. To publish it on the Elgato
+Marketplace, a manual step:
 
 1. Download the `.streamDeckPlugin` from the release and install it on a Mac or
    PC with Stream Deck 7.1 or later; check a Chore key against the running app.
