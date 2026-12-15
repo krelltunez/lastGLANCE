@@ -213,7 +213,7 @@ export function LogModal({ chore, onClose, onLogged, onChanged }: Props) {
 
           <div className="shrink-0 flex divide-x divide-slate-100 dark:divide-slate-700/60 border-b border-slate-100 dark:border-slate-700/60">
             <StatCell label={t('logModal.statTotal')} value={String(completions.length)} />
-            <StatCell label={t('logModal.statAvgInterval')} value={stats.avgInterval} />
+            <StatCell label={t('logModal.statAvgInterval')} value={stats.avgDays == null ? t('logModal.noTarget') : t('logModal.targetDays', { n: stats.avgDays })} />
             <StatCell label={t('logModal.statTarget')} value={chore.target_cadence_days ? t('logModal.targetDays', { n: chore.target_cadence_days }) : t('logModal.noTarget')} />
           </div>
 
@@ -382,10 +382,12 @@ function buildHeatmap(completions: CompletionEvent[]): HeatDay[][] {
 }
 
 function computeStats(completions: CompletionEvent[]) {
-  if (completions.length < 2) return { avgInterval: '—' }
+  if (completions.length < 2) return { avgDays: null }
   const gaps = completions.slice(0, -1).map((c, i) =>
     dayjs(c.completed_at).diff(dayjs(completions[i + 1].completed_at), 'day')
   )
   const avg = Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length)
-  return { avgInterval: `${avg}d` }
+  // The unit is formatted by the caller through the locale ("21d", "21日",
+  // "21T"); a literal "d" here showed in every language.
+  return { avgDays: avg }
 }

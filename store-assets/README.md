@@ -175,3 +175,55 @@ to render at full size:
 
 The kit's "avoid reusing *at a glance*" note is dayGLANCE's. For lastGLANCE the
 phrase is the brand and is fine to use.
+
+## The Japanese set (`ja/`)
+
+`ja/` holds the Japanese listing's frames in the same five galleries, order
+and canvases as the English set (`ja/apple/...`, `ja/play/...`), plus the
+content renders they were built from (`ja/content/`). Unlike the English set,
+this one is reproducible from the repo:
+
+```bash
+npx vite --port 5173                                         # the app
+LASTGLANCE_MAS_BUILD=1 npx vite --mode electron --port 5174  # the Mac renderer
+node scripts/store-screenshots-ja.mjs all                    # -> ja/content/
+python3 scripts/frame-store-screenshots-ja.py all            # -> ja/apple, ja/play
+```
+
+The framing step needs the screenshot kit (v2.3) set up at `/home/claude`,
+and two Japanese faces beside its fonts; the framing script's header says
+where they come from.
+
+- **The app runs in Japanese over Japanese demo data**: chores, categories,
+  circles, people (family name first; family members as 母, 父, おばあちゃん)
+  and notes. The rules of "Demo data" above hold: no medical content, dated to
+  the run, a green/amber/red spread. Only the three chores the nudge shot
+  shows have "notify when overdue" on.
+- **The browser needs Japanese glyphs.** A Linux container's CJK fallback can
+  be a Chinese font, which draws several kanji in their Chinese forms. Make
+  Noto Sans JP the fallback (a fontconfig `<prefer>` for `sans-serif`,
+  `system-ui` and `Inter`) before rendering. A Japanese phone draws them with
+  Noto Sans CJK JP (Android) or Hiragino (iOS).
+- **Captions**: the translator's Header is the eyebrow (Noto Sans JP Bold,
+  tracked); the two Subhead lines are Noto Serif JP SemiBold, white then
+  green. Japanese has no italic, so the second line is upright and set apart
+  by colour. A line-final 、 or 。 is measured half width, so a line centres
+  on its ink. The framers are not forked: the script sets their font, colour
+  and donor globals, as addendum 1 of the kit's README does for colour.
+- **The iPad clock reads 10:15, not 10:15 AM.** A Japanese iPad shows 24-hour
+  time, so the AM is cut off the donor's bar the way the kit cuts the date.
+
+| Frame | Header | Subhead |
+| --- | --- | --- |
+| dashboard | 最後にしたのはいつ？ | 忘れがちなことを、/ *ひとつのダッシュボードに。* |
+| history | すべての記録 | やった日も、/ *残したメモも、全部。* |
+| People | 人のことも | 電話しようと思っていた人に、/ *1年たってしまう前に。* |
+| cadence | 自分のペースで | 「ときどき」の間隔は、/ *人それぞれ。* |
+| overdue | せかさず、そっと | 遅れていることを知らせたら、/ *あとは静かに。* |
+| tablet dashboard | 全体をひと目で | どの部屋も、どの間隔も、/ *ひとつの画面に。* |
+| tablet People | 人のことも | 電話しようと思っていた人に、/ *1年たってしまう前に。* |
+| Mac 01 | 全体をひと目で | 毎週も毎月も、*ひとつの画面に。* |
+| Mac 02 | 人のことも | 電話したい人に、*1年たってしまう前に。* |
+| Mac 03 | メニューバーから | ウィンドウを*開かずに、完了。* |
+| Mac 04 | すべての記録 | やった日も、*残したメモも。* |
+| Mac 05 | AIアシスタントにも | 遅れていることを、*許可した範囲で聞ける。* |
