@@ -379,9 +379,10 @@ async function shot(page, name) {
   console.log('  ', name)
 }
 
-// playwright-core ships no browser: CHROME_PATH, else this machine's Chromium.
+// playwright-core ships no browser: CHROME_PATH, else the one playwright-core
+// resolves (PLAYWRIGHT_BROWSERS_PATH, or its managed download).
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME_PATH ?? '/opt/pw-browsers/chromium-1243/chrome-linux/chrome',
+  executablePath: process.env.CHROME_PATH || undefined,
   args: ['--no-sandbox'],
 })
 
