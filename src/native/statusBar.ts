@@ -22,15 +22,34 @@ export async function applyStatusBarTheme(isDark: boolean): Promise<void> {
   }
 }
 
+// Whether the screen itself is on its side. Never the page's own shape: showing
+// the bar takes its height from the page, which on a near-square screen (the
+// Clicks Communicator's: 360x378 without the bar, 360x354 with it) turns the
+// page landscape, and hiding it turns the page back, forever. WebKit before
+// 16.4 has no screen.orientation; there the bar covers the page and does not
+// resize it, so the page's shape is safe.
+function screenIsLandscape(): boolean {
+  const type = window.screen.orientation?.type
+  return type ? type.startsWith('landscape') : window.matchMedia('(orientation: landscape)').matches
+}
+
 // Hide the status bar in landscape for a full-screen view; show it in portrait.
-// Registers an orientation listener and returns a cleanup function. No-op on web.
+// Follows rotations and folds, and returns a cleanup function. No-op on web.
 export function initFullScreenInLandscape(): () => void {
   if (!Capacitor.isNativePlatform()) return () => {}
-  const mq = window.matchMedia('(orientation: landscape)')
+  let hidden: boolean | null = null
   const apply = () => {
-    (mq.matches ? StatusBar.hide() : StatusBar.show()).catch(() => {})
+    const landscape = screenIsLandscape()
+    if (landscape === hidden) return
+    hidden = landscape
+    ;(landscape ? StatusBar.hide() : StatusBar.show()).catch(() => {})
   }
   apply()
-  mq.addEventListener('change', apply)
-  return () => mq.removeEventListener('change', apply)
+  // Both: a fold can change the screen's shape with no rotation.
+  window.addEventListener('resize', apply)
+  window.screen.orientation?.addEventListener('change', apply)
+  return () => {
+    window.removeEventListener('resize', apply)
+    window.screen.orientation?.removeEventListener('change', apply)
+  }
 }
