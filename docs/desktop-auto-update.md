@@ -89,14 +89,13 @@ The package ships no `node_modules` wholesale (`!node_modules/**/*`): main's
 runtime packages are listed one by one, and `builderConfig.test.ts` holds
 the list to the dependency closure of what main imports, the dynamic
 `import('./appUpdater.js')` included. electron-updater brings its own
-dependencies, all listed. Two of them are nested copies
-(`electron-updater/node_modules/semver`,
-`builder-util-runtime/node_modules/sax`), and electron-builder leaves a nested
+dependencies, all listed. One of them is a nested copy
+(`builder-util-runtime/node_modules/sax`), and electron-builder leaves a nested
 `node_modules` out of its parent's `node_modules/x/**/*` pattern even when it
-is named: they are shipped as FileSets (`{ from, to, filter }`). Without them
+is named: it is shipped as a FileSet (`{ from, to, filter }`). Without it
 the library fails to load in the packaged app, which no test before packaging
 would see; `scripts/verify-mas-compileout.mjs --direct` checks a built
-artifact for them.
+artifact for it.
 
 ## The release side
 

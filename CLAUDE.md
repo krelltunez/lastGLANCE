@@ -129,8 +129,8 @@ from dayGLANCE). The rules that are load-bearing:
   workflow uploads the feed files after the installers.
 - **The library ships by name.** The package excludes `node_modules` and lists
   main's runtime packages; `builderConfig.test.ts` holds the list to the
-  closure of what main imports. A nested copy (`electron-updater/node_modules/
-  semver`, `builder-util-runtime/node_modules/sax`) must be a FileSet: a
+  closure of what main imports. A nested copy (`builder-util-runtime/
+  node_modules/sax`) must be a FileSet: a
   `node_modules/x/**/*` pattern does not carry it, and the packaged library
   then fails to load. `scripts/verify-mas-compileout.mjs --direct` checks a
   built artifact.

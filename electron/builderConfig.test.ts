@@ -29,7 +29,7 @@ const packageOf = (spec: string) => spec.split('/').slice(0, spec.startsWith('@'
  * App Store build leaves out appUpdater*.
  *
  * A dependency is found the way Node finds it, nested copy first. A nested
- * copy (electron-updater's own semver) is named by its path, as the config
+ * copy (builder-util-runtime's own sax) is named by its path, as the config
  * lists it: electron-builder leaves a nested node_modules out of its parent's
  * pattern (the packaged updater failed to load without builder-util-runtime's sax).
  */

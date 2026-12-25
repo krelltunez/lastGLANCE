@@ -92,14 +92,14 @@ const UPDATER_RUNTIME_PACKAGES = [
   'lazy-val',
   'lodash.escaperegexp',
   'lodash.isequal',
+  'semver',
   'tiny-typed-emitter',
 ];
 // The versions npm nested inside a package rather than at the top level
-// (electron-updater's semver, builder-util-runtime's sax). A `node_modules/x/**/*`
+// (builder-util-runtime's sax). A `node_modules/x/**/*`
 // pattern does not reach a node_modules folder inside x, so each is copied by
 // a file set of its own: without sax the packaged updater did not load.
 const UPDATER_NESTED_PACKAGES = [
-  'electron-updater/node_modules/semver',
   'builder-util-runtime/node_modules/sax',
 ];
 
