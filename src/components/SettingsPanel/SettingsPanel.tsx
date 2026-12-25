@@ -119,10 +119,10 @@ export function SettingsPanel(props: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"
-        className="w-full h-full sm:h-auto sm:max-w-lg sm:max-h-[85svh] bg-white dark:bg-slate-800 sm:rounded-2xl shadow-2xl sm:border border-slate-200 dark:border-slate-700/50 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0"
+        className="w-full h-full sm:h-auto sm:max-w-lg sm:max-h-dialog bg-white dark:bg-slate-800 sm:rounded-2xl shadow-2xl sm:border border-slate-200 dark:border-slate-700/50 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0"
       >
         {/* Header */}
-        <div className="flex items-center gap-3 px-6 pt-5 pb-4 border-b border-slate-100 dark:border-slate-700/40">
+        <div className="flex items-center gap-3 px-6 pt-5 pb-4 short:pt-3 short:pb-2 border-b border-slate-100 dark:border-slate-700/40">
           <Settings size={18} className="text-green-400 shrink-0" />
           <h2 id="settings-title" className="text-base font-semibold text-slate-800 dark:text-slate-100 flex-1">
             {t('settings.title')}

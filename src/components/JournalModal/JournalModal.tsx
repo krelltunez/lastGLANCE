@@ -174,10 +174,10 @@ export function JournalModal({ onClose, initialDate, onChanged }: Props) {
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center app-safe-bottom bg-black/40 dark:bg-black/60 backdrop-blur-sm"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="w-full sm:max-w-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 shadow-2xl rounded-t-2xl sm:rounded-2xl max-h-[90svh] sm:max-h-[85svh] overflow-hidden flex flex-col">
+      <div className="w-full sm:max-w-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 shadow-2xl rounded-t-2xl sm:rounded-2xl max-h-sheet sm:max-h-dialog overflow-hidden flex flex-col">
 
         {/* Header */}
-        <div className="flex items-center gap-3 px-5 sm:px-6 pt-5 pb-4 shrink-0 border-b border-slate-100 dark:border-slate-700/40">
+        <div className="flex items-center gap-3 px-5 sm:px-6 pt-5 pb-4 short:pt-3 short:pb-2 shrink-0 border-b border-slate-100 dark:border-slate-700/40">
           <NotebookText size={18} className="text-green-400 shrink-0" />
           <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100 flex-1 min-w-0">
             {t('journal.title')}
@@ -200,6 +200,10 @@ export function JournalModal({ onClose, initialDate, onChanged }: Props) {
           </button>
         </div>
 
+        {/* On a short viewport the filters and summary scroll away with the
+            entries, which would otherwise be left a strip a few rows high.
+            Taller, this wrapper is not there (display: contents). */}
+        <div data-journal-scroll className="contents short:block short:flex-1 short:min-h-0 short:overflow-y-auto">
         {/* Range + filters */}
         <div className="shrink-0 px-5 sm:px-6 py-3 border-b border-slate-100 dark:border-slate-700/40 space-y-2.5">
           <div className="flex flex-wrap gap-1.5">
@@ -293,7 +297,7 @@ export function JournalModal({ onClose, initialDate, onChanged }: Props) {
         </div>
 
         {/* Entries */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-6 bg-slate-50 dark:bg-slate-900/60">
+        <div className="flex-1 min-h-0 overflow-y-auto short:overflow-visible px-5 sm:px-6 bg-slate-50 dark:bg-slate-900/60">
           {loading ? (
             <p className="text-sm text-slate-400 dark:text-slate-500 py-10 text-center">{t('journal.loading')}</p>
           ) : filtered.length === 0 ? (
@@ -371,6 +375,7 @@ export function JournalModal({ onClose, initialDate, onChanged }: Props) {
               <div className="h-2" />
             </>
           )}
+        </div>
         </div>
       </div>
     </div>,

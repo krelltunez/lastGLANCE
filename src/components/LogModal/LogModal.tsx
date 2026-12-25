@@ -10,6 +10,7 @@ import { getMeUserSyncId } from '@/multiuser/settings'
 import { useUsersContext } from '@/multiuser/UsersContext'
 import { formatElapsed } from '@/utils/cadence'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
+import { onWidthChange } from '@/utils/viewport'
 import { DateTimePicker } from '@/components/DateTimePicker/DateTimePicker'
 import { useIntents } from '@/intents/IntentsContext'
 import { emitCreateIntent } from '@/intents/emitter'
@@ -51,6 +52,14 @@ export function LogModal({ chore, onClose, onLogged, onChanged }: Props) {
     })
     return () => cancelAnimationFrame(id)
   }, [completions])
+
+  // The strip shows its newest weeks. A fold or a rotation narrows it, and it
+  // would then keep the old offset and show the oldest ones.
+  useEffect(() => {
+    const el = heatmapRef.current
+    if (!el) return
+    return onWidthChange(el, () => { el.scrollLeft = el.scrollWidth })
+  }, [])
 
   async function handleLog() {
     setSaving(true)
@@ -102,40 +111,50 @@ export function LogModal({ chore, onClose, onLogged, onChanged }: Props) {
   const stats = computeStats(completions)
   const heatmap = buildHeatmap(completions)
 
+  const titleRow = (
+    <div className="flex items-start justify-between gap-2">
+      <div>
+        <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">{chore.name}</h2>
+        <p className="text-sm text-slate-400 dark:text-slate-400 mt-0.5">{t('logModal.lastDone', { elapsed: elapsedText })}</p>
+      </div>
+      <div className="flex items-center gap-3 shrink-0 mt-0.5">
+        <button
+          onClick={togglePinned}
+          className={`transition-colors ${pinned ? 'text-green-400 hover:text-green-300' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'}`}
+          aria-label={pinned ? t('logModal.unpin') : t('logModal.pin')}
+          aria-pressed={pinned}
+          data-tooltip={pinned ? t('logModal.unpin') : t('logModal.pin')}
+        >
+          <Pin size={17} fill={pinned ? 'currentColor' : 'none'} />
+        </button>
+        <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+          <X size={18} />
+        </button>
+      </div>
+    </div>
+  )
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center app-safe-bottom bg-black/40 dark:bg-black/60 backdrop-blur-sm"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="
+      <div data-log-sheet className="
         w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 shadow-2xl
-        rounded-t-2xl max-h-[90svh] overflow-hidden flex flex-col
+        rounded-t-2xl max-h-sheet overflow-hidden flex flex-col stacked:overflow-y-auto
         sm:rounded-2xl sm:max-w-xl
-        lg:max-w-5xl lg:max-h-[85svh] lg:flex-row
+        lg:max-w-5xl lg:max-h-dialog lg:flex-row
       ">
 
+        {/* Stacked with too little height for both halves (`stacked`, see
+            utils/viewport.ts): the pinned form would leave the history no room,
+            or be cut off itself with its calendar open, so the whole sheet
+            scrolls as one and only this title row stays. */}
+        <div className="hidden stacked:block sticky top-0 z-10 shrink-0 px-6 pt-4 pb-3 short:pt-3 short:pb-2 bg-white dark:bg-slate-800">{titleRow}</div>
+
         {/* ── Left / top: log form ── */}
-        <div className="flex flex-col p-6 gap-4 overflow-y-auto min-h-0 shrink-0 lg:w-72 lg:border-r lg:border-slate-100 dark:lg:border-slate-700/60 lg:self-stretch">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">{chore.name}</h2>
-              <p className="text-sm text-slate-400 dark:text-slate-400 mt-0.5">{t('logModal.lastDone', { elapsed: elapsedText })}</p>
-            </div>
-            <div className="flex items-center gap-3 shrink-0 mt-0.5">
-              <button
-                onClick={togglePinned}
-                className={`transition-colors ${pinned ? 'text-green-400 hover:text-green-300' : 'text-slate-400 hover:text-slate-600 dark:hover:text-slate-200'}`}
-                aria-label={pinned ? t('logModal.unpin') : t('logModal.pin')}
-                aria-pressed={pinned}
-                data-tooltip={pinned ? t('logModal.unpin') : t('logModal.pin')}
-              >
-                <Pin size={17} fill={pinned ? 'currentColor' : 'none'} />
-              </button>
-              <button onClick={onClose} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
-                <X size={18} />
-              </button>
-            </div>
-          </div>
+        <div className="flex flex-col p-6 gap-4 stacked:pt-1 short:pb-4 short:gap-3 overflow-y-auto stacked:overflow-visible min-h-0 shrink-0 lg:w-72 lg:border-r lg:border-slate-100 dark:lg:border-slate-700/60 lg:self-stretch">
+          <div className="stacked:hidden">{titleRow}</div>
 
           {chore.details && (
             <div>
@@ -179,6 +198,7 @@ export function LogModal({ chore, onClose, onLogged, onChanged }: Props) {
               {t('logModal.cancel')}
             </button>
             <button
+              data-log-submit
               onClick={handleLog}
               disabled={saving}
               className="flex-1 py-2.5 rounded-xl text-sm font-medium text-green-400 border border-green-400/40 hover:text-green-300 hover:bg-green-400/10 hover:border-green-400/60 disabled:opacity-50 transition-colors"
@@ -209,7 +229,7 @@ export function LogModal({ chore, onClose, onLogged, onChanged }: Props) {
             flex-1 min-h-0, so its single overflow-y-auto region below absorbs the
             leftover height and scrolls the heatmap + full completion list together
             as one continuous list — no nested/tiny scrollers, no height measuring. */}
-        <div className="flex-1 min-w-0 flex flex-col min-h-0 border-t border-slate-100 dark:border-slate-700/60 lg:border-t-0 bg-slate-50 dark:bg-slate-900/60">
+        <div className="flex-1 min-w-0 flex flex-col min-h-0 stacked:flex-none border-t border-slate-100 dark:border-slate-700/60 lg:border-t-0 bg-slate-50 dark:bg-slate-900/60">
 
           <div className="shrink-0 flex divide-x divide-slate-100 dark:divide-slate-700/60 border-b border-slate-100 dark:border-slate-700/60">
             <StatCell label={t('logModal.statTotal')} value={String(completions.length)} />
@@ -217,10 +237,10 @@ export function LogModal({ chore, onClose, onLogged, onChanged }: Props) {
             <StatCell label={t('logModal.statTarget')} value={chore.target_cadence_days ? t('logModal.targetDays', { n: chore.target_cadence_days }) : t('logModal.noTarget')} />
           </div>
 
-          <div className="flex-1 min-h-0 overflow-y-auto">
+          <div className="flex-1 min-h-0 overflow-y-auto stacked:flex-none stacked:overflow-visible">
             <div className="px-5 pt-4 pb-3">
               <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-3">{t('logModal.pastYear')}</p>
-              <div ref={heatmapRef} className="overflow-x-auto scrollbar-none">
+              <div ref={heatmapRef} data-year-strip className="overflow-x-auto scrollbar-none">
                 <Heatmap weeks={heatmap} />
               </div>
             </div>

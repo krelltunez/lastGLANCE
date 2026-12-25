@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useLayoutEffect, useMemo, useCallback } fr
 import { Plus, GripVertical, Search, UserCircle, Clock, ChevronDown, ChevronUp, Pin } from 'lucide-react'
 import { useChores } from '@/hooks/useChores'
 import { useDayRollover } from '@/hooks/useDayRollover'
+import { onWidthChange } from '@/utils/viewport'
 import { ensureInboxCategory, reorderCategories } from '@/db/queries'
 import { CategorySection } from '@/components/CategorySection/CategorySection'
 import { PinnedSection } from '@/components/PinnedSection/PinnedSection'
@@ -295,6 +296,19 @@ export function Ribbon({ editMode, onLogged, onPinnedState }: Props) {
     el?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' })
   }, [activeCategoryIndex])
 
+  // And again when the strip itself changes width: a fold or a rotation leaves
+  // it scrolled for the old one, with the open tab off its edge. Only the strip
+  // moves, not the page.
+  const hasTabs = !loading && viewData.length > 0
+  useEffect(() => {
+    const strip = tabsRef.current
+    if (!strip) return
+    return onWidthChange(strip, () => {
+      const el = strip.children[activeCategoryIndexRef.current] as HTMLElement | undefined
+      if (el) strip.scrollLeft = el.offsetLeft - strip.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2
+    })
+  }, [hasTabs])
+
   // Category drag listeners
   useEffect(() => {
     if (draggingCatId === null) return
@@ -586,10 +600,10 @@ export function Ribbon({ editMode, onLogged, onPinnedState }: Props) {
   function renderPage(index: number) {
     if (index < 0 || index >= pageCount) return null
     if (pinnedOffset && index === 0) {
-      return <div className="p-4"><PinnedSection pinned={pinned} variant="page" onChoreTab={openChore} onRefresh={refresh} onLogged={onLogged} /></div>
+      return <div className="p-4 short:pb-20"><PinnedSection pinned={pinned} variant="page" onChoreTab={openChore} onRefresh={refresh} onLogged={onLogged} /></div>
     }
     const d = viewData[index - pinnedOffset]
-    return <div className="p-4"><CategorySection key={d.category.id} data={d} allCategories={allCategories} editMode={editMode} onChoreTab={openChore} onRefresh={refresh} onLogged={onLogged} wrapChores /></div>
+    return <div className="p-4 short:pb-20"><CategorySection key={d.category.id} data={d} allCategories={allCategories} editMode={editMode} onChoreTab={openChore} onRefresh={refresh} onLogged={onLogged} wrapChores /></div>
   }
 
   const allCategories = localData.flatMap(d => [d.category, ...d.subcategories.map(s => s.category)])
@@ -620,7 +634,7 @@ export function Ribbon({ editMode, onLogged, onPinnedState }: Props) {
                 key="pinned"
                 onClick={() => setActiveCategoryIndex(0)}
                 className={`
-                  shrink-0 flex items-center gap-1 px-3 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap
+                  shrink-0 flex items-center gap-1 px-3 py-2.5 short:py-2 text-xs font-semibold transition-colors whitespace-nowrap
                   ${activeCategoryIndex === 0
                     ? 'text-green-400 border-b-2 border-green-400'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'}
@@ -636,7 +650,7 @@ export function Ribbon({ editMode, onLogged, onPinnedState }: Props) {
                 data-cat-tab-id={d.category.id}
                 onClick={() => setActiveCategoryIndex(i + pinnedOffset)}
                 className={`
-                  shrink-0 flex items-center gap-1 px-3 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap
+                  shrink-0 flex items-center gap-1 px-3 py-2.5 short:py-2 text-xs font-semibold transition-colors whitespace-nowrap
                   ${i + pinnedOffset === activeCategoryIndex
                     ? 'text-green-400 border-b-2 border-green-400'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'}
@@ -799,17 +813,20 @@ export function Ribbon({ editMode, onLogged, onPinnedState }: Props) {
             • the filter/search tools, mobile only — desktop has them in the
               header — which collapse into the handle beneath them;
             • Add, at every breakpoint, anchoring the stack below that handle.
+          On a short viewport the column would stand over most of the list, so
+          it lies down into one row along the bottom, and the handle's chevrons
+          turn with it.
           Add sits outside the collapsible group deliberately: it creates rather
           than filters, and the primary action should stay put — and nearest the
           thumb — when the tools are put away. */}
       {!editMode && (
-        <div className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-3 pointer-events-none">
+        <div data-fabs className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-3 pointer-events-none short:flex-row short:gap-2 short:right-4 short:bottom-[calc(env(safe-area-inset-bottom)+0.75rem)]">
         {!showEmpty && (
-        <div className="min-[1060px]:hidden flex flex-col items-center gap-3">
+        <div className="min-[1060px]:hidden flex flex-col items-center gap-3 short:flex-row short:gap-2">
           <button
             onClick={() => setAttentionOnly(!attentionOnly)}
             style={{ transitionDelay: `${fabsCollapsed ? 0 : 100}ms` }}
-            className={`flex items-center justify-center w-16 h-16 rounded-full shadow-lg border active:scale-95 transition-all duration-300 ease-out ${
+            className={`flex items-center justify-center w-16 h-16 short:w-12 short:h-12 rounded-full shadow-lg border active:scale-95 transition-all duration-300 ease-out ${
               fabsCollapsed ? 'opacity-0 translate-y-4 scale-90 pointer-events-none' : 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
             } ${
               attentionOnly
@@ -826,7 +843,7 @@ export function Ribbon({ editMode, onLogged, onPinnedState }: Props) {
             <button
               onClick={() => setFilter(filter === 'mine' ? 'all' : 'mine')}
               style={{ transitionDelay: '50ms' }}
-              className={`flex items-center justify-center w-16 h-16 rounded-full shadow-lg border active:scale-95 transition-all duration-300 ease-out ${
+              className={`flex items-center justify-center w-16 h-16 short:w-12 short:h-12 rounded-full shadow-lg border active:scale-95 transition-all duration-300 ease-out ${
                 fabsCollapsed ? 'opacity-0 translate-y-4 scale-90 pointer-events-none' : 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
               } ${
                 filter === 'mine'
@@ -841,7 +858,7 @@ export function Ribbon({ editMode, onLogged, onPinnedState }: Props) {
           <button
             onClick={() => setShowSearch(true)}
             style={{ transitionDelay: `${fabsCollapsed ? 100 : 0}ms` }}
-            className={`flex items-center justify-center w-16 h-16 rounded-full bg-slate-800 dark:bg-slate-700 text-slate-100 shadow-lg border border-slate-700 dark:border-slate-600 hover:bg-slate-700 dark:hover:bg-slate-600 active:scale-95 transition-all duration-300 ease-out ${
+            className={`flex items-center justify-center w-16 h-16 short:w-12 short:h-12 rounded-full bg-slate-800 dark:bg-slate-700 text-slate-100 shadow-lg border border-slate-700 dark:border-slate-600 hover:bg-slate-700 dark:hover:bg-slate-600 active:scale-95 transition-all duration-300 ease-out ${
               fabsCollapsed ? 'opacity-0 translate-y-4 scale-90 pointer-events-none' : 'opacity-100 translate-y-0 scale-100 pointer-events-auto'
             }`}
             aria-label={t('ribbon.searchChoresAriaLabel')}
@@ -851,17 +868,17 @@ export function Ribbon({ editMode, onLogged, onPinnedState }: Props) {
           </button>
           <button
             onClick={toggleFabs}
-            className="pointer-events-auto flex items-center justify-center w-11 h-11 rounded-full bg-slate-800/90 dark:bg-slate-700/90 text-slate-300 dark:text-slate-300 shadow-lg border border-slate-700 dark:border-slate-600 hover:bg-slate-700 dark:hover:bg-slate-600 active:scale-95 transition-all backdrop-blur-sm"
+            className="pointer-events-auto flex items-center justify-center w-11 h-11 short:w-9 short:h-9 rounded-full bg-slate-800/90 dark:bg-slate-700/90 text-slate-300 dark:text-slate-300 shadow-lg border border-slate-700 dark:border-slate-600 hover:bg-slate-700 dark:hover:bg-slate-600 active:scale-95 transition-all backdrop-blur-sm"
             aria-expanded={!fabsCollapsed}
             aria-label={fabsCollapsed ? t('ribbon.showFabsAriaLabel') : t('ribbon.hideFabsAriaLabel')}
           >
-            {fabsCollapsed ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+            {fabsCollapsed ? <ChevronUp size={18} className="short:-rotate-90" /> : <ChevronDown size={18} className="short:-rotate-90" />}
           </button>
         </div>
         )}
           <button
             onClick={() => openNewChore()}
-            className="pointer-events-auto flex items-center justify-center w-16 h-16 rounded-full bg-green-500 dark:bg-green-600 text-white shadow-lg border border-green-400/50 hover:bg-green-400 dark:hover:bg-green-500 active:scale-95 transition-all"
+            className="pointer-events-auto flex items-center justify-center w-16 h-16 short:w-12 short:h-12 rounded-full bg-green-500 dark:bg-green-600 text-white shadow-lg border border-green-400/50 hover:bg-green-400 dark:hover:bg-green-500 active:scale-95 transition-all"
             aria-label={t('ribbon.addChoreAriaLabel')}
             data-tooltip={t('ribbon.addChoreTitle')}
           >

@@ -32,7 +32,7 @@ export function IconPicker({ selected, onSelect, onClose }: Props) {
       className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center app-safe-bottom bg-black/40 dark:bg-black/70 backdrop-blur-sm"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="w-full sm:max-w-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[85svh]">
+      <div className="w-full sm:max-w-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-dialog">
 
         {/* Search bar */}
         <div className="flex items-center gap-3 px-4 pt-4 pb-3 border-b border-slate-100 dark:border-slate-700/60 shrink-0">

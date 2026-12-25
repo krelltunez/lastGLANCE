@@ -25,6 +25,20 @@
 @tailwind utilities;
 
 @layer base {
+  /* The tallest a sheet or dialog gets (max-h-sheet, max-h-dialog). On a short
+     viewport a tenth of the height is a row of content, so it takes all but a
+     sliver, less the bars it must stay clear of. */
+  :root {
+    --sheet-max: 90svh;
+    --dialog-max: 85svh;
+  }
+  @media (max-height: 500px) {
+    :root {
+      --sheet-max: calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 0.75rem);
+      --dialog-max: var(--sheet-max);
+    }
+  }
+
   html, body, #root {
     height: 100%;
     user-select: none;
@@ -58,6 +72,12 @@
      1.5rem floor applies on the web/PWA where there's no inset. */
   padding-top: max(1.5rem, calc(env(safe-area-inset-top) + 0.375rem));
 }
+/* A short viewport cannot spare the floor; the inset still counts. */
+@media (max-height: 500px) {
+  .app-safe-top {
+    padding-top: max(0.5rem, calc(env(safe-area-inset-top) + 0.375rem));
+  }
+}
 /* Only trim the floor on native, where the status bar is actually hidden in
    landscape. On the desktop browser/PWA a wide window is "landscape" too, so
    without this guard the header would lose its top padding when widened. */
@@ -76,6 +96,14 @@
    edge, so the inset isn't needed there. */
 @media (max-width: 639.98px) {
   .app-safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+/* A dialog that fills a short viewport reaches the bars even when centered. */
+@media (max-height: 500px) {
+  .app-safe-bottom {
+    padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
   }
 }

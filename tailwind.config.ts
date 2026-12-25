@@ -1,4 +1,6 @@
 import type { Config } from 'tailwindcss'
+import plugin from 'tailwindcss/plugin'
+import { SHORT_VIEWPORT, STACKED_VIEWPORT } from './src/utils/viewport'
 
 export default {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -25,6 +27,11 @@ export default {
         sans: ['Inter', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
       },
+      maxHeight: {
+        // Bottom sheets and dialogs (src/index.css).
+        sheet: 'var(--sheet-max)',
+        dialog: 'var(--dialog-max)',
+      },
       zIndex: {
         '60': '60',
       },
@@ -39,5 +46,12 @@ export default {
       },
     },
   },
-  plugins: [],
+  // Variants, not `screens`: a height query there switches off Tailwind's
+  // min-[...] and max-[...] variants. A width variant (sm:, lg:) wins over these.
+  plugins: [
+    plugin(({ addVariant }) => {
+      addVariant('short', `@media ${SHORT_VIEWPORT}`)
+      addVariant('stacked', `@media ${STACKED_VIEWPORT}`)
+    }),
+  ],
 } satisfies Config

@@ -135,8 +135,8 @@ export function ContactsModal(props: Props) {
       className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center app-safe-bottom bg-black/40 dark:bg-black/60 backdrop-blur-sm"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="w-full sm:max-w-lg max-h-[90svh] flex flex-col bg-white dark:bg-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/50">
-        <div className="shrink-0 flex items-center justify-between gap-3 px-6 pt-6 pb-3">
+      <div className="w-full sm:max-w-lg max-h-sheet flex flex-col bg-white dark:bg-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/50">
+        <div className="shrink-0 flex items-center justify-between gap-3 px-6 pt-6 pb-3 short:pt-3 short:pb-2">
           <h2 className="text-lg font-semibold text-slate-800 dark:text-slate-100 truncate">{title}</h2>
           <button onClick={onClose} className="p-2 -m-2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors" aria-label={t('people.close')}>
             <X size={18} />
@@ -249,7 +249,7 @@ export function ContactsModal(props: Props) {
                 )
               })}
             </ul>
-            <div className="shrink-0 px-6 pt-3 pb-6 border-t border-slate-100 dark:border-slate-700/40 space-y-3">
+            <div className="shrink-0 px-6 pt-3 pb-6 short:pt-2.5 short:pb-3 border-t border-slate-100 dark:border-slate-700/40 space-y-3">
               {props.mode === 'import' && circles.length > 0 && (
                 <select
                   value={circleId}
