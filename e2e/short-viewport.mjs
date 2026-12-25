@@ -134,6 +134,8 @@ async function shortScreen([w, h]) {
   await page.keyboard.press('j')
   const journal = page.locator('[data-journal-scroll]')
   await journal.waitFor({ state: 'attached' })
+  // Until its entries load, the sheet is only as tall as its filters.
+  await journal.locator('.sticky').first().waitFor()
   check(await journal.evaluate(el => el.clientHeight) >= h * 0.7, `${at}: the journal scrolls in most of the screen`)
   await context.close()
 }
