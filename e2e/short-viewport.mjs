@@ -9,7 +9,9 @@
 //     log sheet, its clock, search and the journal can all be used;
 //   - across a fold, which is a resize with the page mounted: a half-filled
 //     form keeps its text, the clock redraws, the year strip still shows its
-//     newest weeks, the open tab is on screen and no cards overlap.
+//     newest weeks, the open tab is on screen and no cards overlap;
+//   - at a phone's full height, under each kind of status bar: the logo clears
+//     it, with no band of empty space between them in the phone apps.
 //
 // Usage: npm run test:short-viewport. Starts its own dev server. CHROME_PATH
 // names a Chromium; without it playwright-core looks for its own.
@@ -157,6 +159,25 @@ async function headerInEveryLanguage() {
   await context.close()
 }
 
+// The page's top inset: none (Android's WebView before 140 starts the page
+// below the bar), Android's bar, an iPhone's with a button, a notch, an island.
+async function underTheStatusBar() {
+  const { context, page } = await open(393, 851)
+  const cdp = await context.newCDPSession(page)
+  const gap = async inset => {
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: inset, topMax: inset } })
+    await settle(page)
+    return page.locator('header h1').evaluate((el, top) => Math.round(el.getBoundingClientRect().top - top), inset)
+  }
+  check(await gap(0) === 24, 'web: the logo keeps its margin from the top of the page')
+  await page.evaluate(() => document.documentElement.classList.add('native'))
+  for (const inset of [0, 20, 24, 47, 52, 59]) {
+    const px = await gap(inset)
+    check(px >= 6 && px <= 8, `app, ${inset}px inset: the logo starts ${px}px below the status bar`)
+  }
+  await context.close()
+}
+
 async function duoOuter([w, h]) {
   const { context, page } = await open(w, h)
   await makeOverdue(page)
@@ -230,7 +251,7 @@ async function fold() {
 try {
   // The first load compiles the app; the rest then run side by side.
   await headerInEveryLanguage()
-  await Promise.all([...SHORT.map(shortScreen), duoOuter(DUO_OUTER), fold()])
+  await Promise.all([...SHORT.map(shortScreen), duoOuter(DUO_OUTER), fold(), underTheStatusBar()])
 } catch (e) {
   check(false, `stopped: ${e.message}`)
 } finally {

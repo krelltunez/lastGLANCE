@@ -78,6 +78,12 @@
     padding-top: max(0.5rem, calc(env(safe-area-inset-top) + 0.375rem));
   }
 }
+/* In the phone apps the floor is spare room too: the page either starts below
+   the status bar (Android's WebView before 140, no inset) or is told its inset.
+   With both, the header had the bar and then 1.5rem of nothing. */
+html.native .app-safe-top {
+  padding-top: max(0.5rem, calc(env(safe-area-inset-top) + 0.375rem));
+}
 /* Only trim the floor on native, where the status bar is actually hidden in
    landscape. On the desktop browser/PWA a wide window is "landscape" too, so
    without this guard the header would lose its top padding when widened. */
