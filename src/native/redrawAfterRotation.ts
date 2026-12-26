@@ -22,7 +22,9 @@ export function redrawAfterRotation(el: HTMLElement): () => void {
     turned = false
     cancelAnimationFrame(frame)
     el.style.opacity = '0.99'
-    // Two frames: the first callback runs before the 0.99 has been painted.
+    // Two frames, as the first callback runs before the 0.99 has been painted.
+    // Keep it short: on an emulator, 0.99 held for 1.5 s and then cleared cut
+    // the wordmark off again every time, and up to 500 ms never did.
     frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => { el.style.opacity = '' })
     })
