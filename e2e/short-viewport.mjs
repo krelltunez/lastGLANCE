@@ -275,6 +275,23 @@ async function aboveTheKeys() {
   // An iPhone on its side: too little for the buttons to stay pinned.
   await page.setViewportSize({ width: 852, height: 114 })
   await setInsets(page, [0, 59, 0, 59])
+  await page.keyboard.press('Escape')
+  await page.locator('[data-chore-form]').waitFor({ state: 'detached' })
+  // Its first field has the focus from the start, whether the keyboard comes up
+  // for it or was up already.
+  for (const [from, how] of [[393, 'before the keyboard'], [114, 'with the keyboard up']]) {
+    await page.setViewportSize({ width: 852, height: from })
+    await page.evaluate(() => dispatchEvent(new Event('lg:new-chore')))
+    const first = page.locator('[data-chore-form] input').first()
+    await first.waitFor()
+    await page.setViewportSize({ width: 852, height: 114 })
+    await settle(page)
+    check(await uncovered(first), `852x114, opened ${how}: Add chore's first field shows`)
+    if (from === 393) {
+      await page.keyboard.press('Escape')
+      await page.locator('[data-chore-form]').waitFor({ state: 'detached' })
+    }
+  }
   const all = page.locator('[data-chore-form] input, [data-chore-form] textarea, [data-chore-form-ends] button')
   const lost = []
   for (const el of await all.all()) if (!await reachable(page, el)) lost.push(await el.evaluate(e => e.placeholder || e.textContent || e.tagName))
