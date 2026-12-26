@@ -217,7 +217,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         // On a short viewport the FABs are one row along the bottom, so toasts
         // sit above it, and only the newest shows: four stacked cards are
         // taller than the screen. The ones under it wait their turn.
-        <div className="fixed z-[60] flex flex-col gap-2 items-end bottom-6 right-28 max-w-[calc(100vw-136px)] short:right-4 short:max-w-[calc(100vw-2rem)] short:bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] short:[&>*:not(:last-child)]:hidden">
+        <div className="fixed z-[60] flex flex-col gap-2 items-end bottom-6 right-[calc(env(safe-area-inset-right)+7rem)] max-w-[calc(100vw-env(safe-area-inset-left)-env(safe-area-inset-right)-136px)] short:right-[calc(env(safe-area-inset-right)+1rem)] short:max-w-[calc(100vw-env(safe-area-inset-left)-env(safe-area-inset-right)-2rem)] short:bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] short:[&>*:not(:last-child)]:hidden">
           {toasts.map(toast => (
             <ToastCard key={toast.id} toast={toast} onDismiss={() => dismiss(toast.id)} />
           ))}

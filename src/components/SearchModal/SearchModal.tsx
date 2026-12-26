@@ -91,7 +91,7 @@ export function SearchModal({ data, onSelect, onCreate, onClose }: Props) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] short:pt-[calc(env(safe-area-inset-top)+0.5rem)] px-4 bg-black/40 dark:bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] short:pt-[calc(env(safe-area-inset-top)+0.5rem)] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] bg-black/40 dark:bg-black/60 backdrop-blur-sm"
       onClick={onClose}
     >
       <div

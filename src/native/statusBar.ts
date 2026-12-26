@@ -33,23 +33,46 @@ function screenIsLandscape(): boolean {
   return type ? type.startsWith('landscape') : window.matchMedia('(orientation: landscape)').matches
 }
 
-// Hide the status bar in landscape for a full-screen view; show it in portrait.
-// Follows rotations and folds, and returns a cleanup function. No-op on web.
+// The bar is worth hiding only where its height is missed: a phone on its side.
+// An unfolded phone or a tablet has the room, and on the iPhone Duo's inner
+// screen hiding it moves the safe area under the page. Both sizes have to be
+// short: the keyboard takes the page's height and never the screen's, and a
+// screen just unfolded can still report the size it had.
+const SHORT_SIDE = 500
+function hidesBar(): boolean {
+  const { width, height } = window.screen
+  return screenIsLandscape() && Math.min(width, height) <= SHORT_SIDE && window.innerHeight <= SHORT_SIDE
+}
+
+// On the iPhone Duo the orientation changed up to 380 ms after the resize of
+// the same fold, so what is read during one can be out of date.
+const SETTLE_MS = 500
+
+// Hide the status bar on a phone in landscape for a full-screen view; show it
+// everywhere else. Follows rotations and folds, looks once more when they have
+// settled, and returns a cleanup function. No-op on web.
 export function initFullScreenInLandscape(): () => void {
   if (!Capacitor.isNativePlatform()) return () => {}
   let hidden: boolean | null = null
+  let timer: ReturnType<typeof setTimeout> | undefined
   const apply = () => {
-    const landscape = screenIsLandscape()
-    if (landscape === hidden) return
-    hidden = landscape
-    ;(landscape ? StatusBar.hide() : StatusBar.show()).catch(() => {})
+    const hide = hidesBar()
+    if (hide === hidden) return
+    hidden = hide
+    ;(hide ? StatusBar.hide() : StatusBar.show()).catch(() => {})
+  }
+  const onChange = () => {
+    apply()
+    clearTimeout(timer)
+    timer = setTimeout(apply, SETTLE_MS)
   }
   apply()
   // Both: a fold can change the screen's shape with no rotation.
-  window.addEventListener('resize', apply)
-  window.screen.orientation?.addEventListener('change', apply)
+  window.addEventListener('resize', onChange)
+  window.screen.orientation?.addEventListener('change', onChange)
   return () => {
-    window.removeEventListener('resize', apply)
-    window.screen.orientation?.removeEventListener('change', apply)
+    clearTimeout(timer)
+    window.removeEventListener('resize', onChange)
+    window.screen.orientation?.removeEventListener('change', onChange)
   }
 }

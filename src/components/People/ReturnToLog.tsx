@@ -34,7 +34,7 @@ export function ReturnToLogPrompt() {
     })
   }
   return createPortal(
-    <div className="fixed inset-x-0 bottom-0 z-[80] flex justify-center p-4 app-safe-bottom pointer-events-none">
+    <div className="fixed inset-x-0 bottom-0 z-[80] flex justify-center pt-4 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pointer-events-none">
       <div className="pointer-events-auto w-full sm:max-w-sm flex items-center gap-3 rounded-2xl px-4 py-3 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-2xl">
         <p className="flex-1 min-w-0 text-sm text-slate-700 dark:text-slate-200">
           {t(`people.contacts.logPrompt.${shown.action}`, { name: shown.name })}

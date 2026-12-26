@@ -14,9 +14,12 @@ function device(width: number, height: number, hasOrientation = true) {
   const target = new EventTarget()
   const orientation = Object.assign(new EventTarget(), { type: '' })
   const mq = Object.assign(new EventTarget(), { matches: false })
-  const d = { width, height, shown: true, calls: 0 }
-  const settle = () => {
-    orientation.type = d.width > d.height ? 'landscape-primary' : 'portrait-primary'
+  const d = { width, height, shown: true, calls: 0, keyboard: 0 }
+  const screen = { width, height, ...(hasOrientation ? { orientation } : {}) }
+  const settle = (staleType = false) => {
+    if (!staleType) orientation.type = d.width > d.height ? 'landscape-primary' : 'portrait-primary'
+    Object.assign(screen, { width: d.width, height: d.height })
+    Object.assign(target, { innerHeight: d.height - (d.shown ? BAR : 0) - d.keyboard })
     const landscape = d.width > d.height - (d.shown ? BAR : 0)
     const crossed = landscape !== mq.matches
     mq.matches = landscape
@@ -32,13 +35,18 @@ function device(width: number, height: number, hasOrientation = true) {
   bar.show.mockImplementation(set(true))
   bar.hide.mockImplementation(set(false))
   settle()
-  vi.stubGlobal('window', Object.assign(target, { screen: hasOrientation ? { orientation } : {}, matchMedia: () => mq }))
-  return Object.assign(d, { resize: (w: number, h: number) => { d.width = w; d.height = h; settle() } })
+  vi.stubGlobal('window', Object.assign(target, { screen, matchMedia: () => mq }))
+  return Object.assign(d, { resize: (w: number, h: number) => { d.width = w; d.height = h; settle() },
+    // The size first, and the orientation only later, with or without an event.
+    resizeStale: (w: number, h: number) => { d.width = w; d.height = h; settle(true) },
+    orient: (type: string) => { orientation.type = type },
+    type: (keyboard: number) => { d.keyboard = keyboard; settle() },
+  })
 }
 
 describe('initFullScreenInLandscape', () => {
-  beforeEach(() => { vi.clearAllMocks() })
-  afterEach(() => { vi.unstubAllGlobals() })
+  beforeEach(() => { vi.clearAllMocks(); vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 
   it('leaves the bar alone on a near-square portrait screen it would turn landscape', () => {
     const d = device(360, 378)
@@ -58,6 +66,30 @@ describe('initFullScreenInLandscape', () => {
     expect(d.calls).toBe(3)
     stop()
     d.resize(851, 393)
+    expect(d.shown).toBe(true)
+  })
+
+  it('leaves it on an unfolded screen on its side, with the keyboard up too', () => {
+    const d = device(669, 951)
+    initFullScreenInLandscape()
+    d.resize(951, 669)
+    expect(d.shown).toBe(true)
+    d.type(340)
+    expect(d.shown).toBe(true)
+  })
+
+  it('looks again once a turn has settled, with no event for the late orientation', () => {
+    const d = device(393, 851)
+    initFullScreenInLandscape()
+    d.resizeStale(851, 393)
+    d.orient('landscape-primary')
+    expect(d.shown).toBe(true)
+    vi.advanceTimersByTime(500)
+    expect(d.shown).toBe(false)
+    d.resizeStale(393, 427)
+    expect(d.shown).toBe(false)
+    d.orient('portrait-primary')
+    vi.advanceTimersByTime(500)
     expect(d.shown).toBe(true)
   })
 

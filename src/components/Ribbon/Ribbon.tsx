@@ -820,7 +820,7 @@ export function Ribbon({ editMode, onLogged, onPinnedState }: Props) {
           than filters, and the primary action should stay put — and nearest the
           thumb — when the tools are put away. */}
       {!editMode && (
-        <div data-fabs className="fixed bottom-6 right-6 z-40 flex flex-col items-center gap-3 pointer-events-none short:flex-row short:gap-2 short:right-4 short:bottom-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+        <div data-fabs className="fixed bottom-6 right-[calc(env(safe-area-inset-right)+1.5rem)] z-40 flex flex-col items-center gap-3 pointer-events-none short:flex-row short:gap-2 short:right-[calc(env(safe-area-inset-right)+1rem)] short:bottom-[calc(env(safe-area-inset-bottom)+0.75rem)]">
         {!showEmpty && (
         <div className="min-[1060px]:hidden flex flex-col items-center gap-3 short:flex-row short:gap-2">
           <button

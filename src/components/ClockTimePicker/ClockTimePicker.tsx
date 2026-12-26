@@ -196,7 +196,7 @@ export function ClockTimePicker({ value, onChange, onClose }: Props) {
   // Portaled to body: the log modal's backdrop-blur makes it the containing
   // block for fixed children, which would trap this overlay inside the sheet.
   return createPortal(
-    <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[90]" onClick={onClose}>
+    <div className="app-safe-bottom fixed inset-0 bg-black/40 flex items-center justify-center z-[90]" onClick={onClose}>
       <div data-clock-picker className={`bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-3xl shadow-2xl ${wide ? 'p-7' : short ? 'p-3' : 'p-5'}`} onClick={e => e.stopPropagation()}>
         <div className={`flex items-center justify-between ${short ? 'mb-2' : 'mb-4'}`}>
           {short ? timeReadout : <h3 className={`${wide ? 'text-base' : 'text-sm'} font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400`}>{t('dateTimePicker.setTime')}</h3>}

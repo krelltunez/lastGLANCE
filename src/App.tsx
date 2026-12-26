@@ -72,6 +72,7 @@ import { registerRosterDbEngine } from '@/multiuser/rosterDirtyTracker'
 import { registerDbEngine } from '@/sync/dirtyTracker'
 import { getVaultConfig, isVaultEnabled } from '@/sync/vaultConfig'
 import { applyStatusBarTheme, initFullScreenInLandscape } from '@/native/statusBar'
+import { keepKeyboardDoneBar } from '@/native/keyboard'
 import { redrawAfterRotation } from '@/native/redrawAfterRotation'
 import { desktopBridge } from '@/native/desktop'
 import { hasDbRootKey, initDbRootKey, getSyncPassphrase } from '@glance-apps/sync'
@@ -372,8 +373,9 @@ function AppInner() {
     setWeekStartPrefState(pref)
   }, [])
 
-  // Full-screen (hide the status bar) in landscape, restore it in portrait.
+  // Full-screen (hide the status bar) on a phone in landscape.
   useEffect(() => initFullScreenInLandscape(), [])
+  useEffect(() => keepKeyboardDoneBar(), [])
   const wordmarkRef = useRef<HTMLHeadingElement>(null)
   useEffect(() => wordmarkRef.current ? redrawAfterRotation(wordmarkRef.current) : undefined, [])
 
@@ -812,7 +814,7 @@ function AppInner() {
   return (
     <UsersContext.Provider value={usersCtx}>
     <div
-      className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col"
+      className="app-safe-x min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col"
       style={{
         // Edge-to-edge: the background fills behind the transparent gesture nav;
         // this keeps content clear of it. (The status-bar inset is handled on
@@ -853,8 +855,9 @@ function AppInner() {
 
           {heatmapWeeks.length > 0 && (
             <>
-              {/* 26 weeks on landscape mobile / small screens */}
-              <div className="hidden min-[828px]:block min-[1140px]:hidden pb-0.5 opacity-80">
+              {/* 26 weeks on landscape mobile / small screens. Where a notch
+                  takes some of the width, the oldest weeks give way. */}
+              <div className="hidden min-[828px]:flex min-[1140px]:hidden justify-end min-w-0 overflow-hidden pb-0.5 opacity-80">
                 <HeaderHeatmap key={waveKey} weeks={heatmapWeeks.slice(-26)} onSelectDay={openJournal} label={heatLabel} />
               </div>
               {/* 52 weeks on large screens */}

@@ -48,6 +48,11 @@ height (360 x 427). A fold is a resize with the page mounted.
   under `screens`. `sm:` and `lg:` win over it. `stacked:` is the log sheet's,
   for its two halves one above the other.
 - Sheets take their height from `max-h-sheet` / `max-h-dialog`, never a `vh`.
+- The safe area has four sides. The iPhone Duo's camera and clock are a strip
+  at the side, even upright: the page has `app-safe-x`, a modal's overlay
+  `app-safe-bottom` (all four sides), and anything else `fixed` adds the insets.
+- On iOS the keyboard plugin shrinks the page above the keys. It is left out of
+  Android by `includePlugins`, so a new plugin has to be added to that list.
 - Nothing is measured once: use `useMediaQuery` or `onWidthChange`.
 - `npm run test:short-viewport` (CI runs it) measures it in Chromium, across
   every language and a fold. Extend it when a change touches a sheet, the
