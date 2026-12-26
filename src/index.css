@@ -101,6 +101,19 @@ html.native .app-safe-top {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
+/* A phone on its side with its keyboard up leaves as little as 114px, less than
+   a sheet's title and buttons take between them: pinned, they left the field
+   being typed in no height at all. There the sheet scrolls as one instead. */
+@media (max-height: 160px) {
+  .max-h-sheet.flex-col {
+    overflow-y: auto;
+  }
+  .max-h-sheet.flex-col > * {
+    flex: none;
+    overflow: visible;
+  }
+}
+
 /* Desktop app on macOS (docs/desktop-app.md, section 5, Window chrome): the
    window has no title bar (titleBarStyle hiddenInset), so the header clears
    the traffic lights at the top left and is the handle the window is dragged

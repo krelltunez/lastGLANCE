@@ -109,6 +109,11 @@ const reachable = (page, locator) => locator.evaluate(async el => {
   const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
   return r.top >= 0 && r.bottom <= innerHeight + 1 && el.contains(hit)
 })
+/** Seen where it is, from its top edge to its bottom one, with nothing over it. */
+const uncovered = locator => locator.evaluate(el => {
+  const r = el.getBoundingClientRect()
+  return [r.top + 4, r.bottom - 4].every(y => el.contains(document.elementFromPoint(r.left + r.width / 2, y)))
+})
 const inside = (page, locator) => locator.evaluate(el => {
   const r = el.getBoundingClientRect()
   return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth
@@ -267,6 +272,19 @@ async function aboveTheKeys() {
     await field.focus()
     check(await reachable(page, field), `keyboard up at ${w}x${h}: and so does the field`)
   }
+  // An iPhone on its side: too little for the buttons to stay pinned.
+  await page.setViewportSize({ width: 852, height: 114 })
+  await setInsets(page, [0, 59, 0, 59])
+  const all = page.locator('[data-chore-form] input, [data-chore-form] textarea, [data-chore-form-ends] button')
+  const lost = []
+  for (const el of await all.all()) if (!await reachable(page, el)) lost.push(await el.evaluate(e => e.placeholder || e.textContent || e.tagName))
+  check(await all.count() > 4 && lost.length === 0, `keyboard up at 852x114: every field and button can be reached${lost.length ? ` (not: ${lost.join(', ')})` : ''}`)
+  const field = page.locator('[data-chore-form] input[type=number]').first()
+  await page.setViewportSize({ width: 852, height: 393 })
+  await field.focus()
+  await page.setViewportSize({ width: 852, height: 114 })
+  await settle(page)
+  check(await uncovered(field), 'keyboard coming up at 852x114: the field being typed in shows')
   await context.close()
 }
 
