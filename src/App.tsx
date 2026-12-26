@@ -72,6 +72,7 @@ import { registerRosterDbEngine } from '@/multiuser/rosterDirtyTracker'
 import { registerDbEngine } from '@/sync/dirtyTracker'
 import { getVaultConfig, isVaultEnabled } from '@/sync/vaultConfig'
 import { applyStatusBarTheme, initFullScreenInLandscape } from '@/native/statusBar'
+import { redrawAfterRotation } from '@/native/redrawAfterRotation'
 import { desktopBridge } from '@/native/desktop'
 import { hasDbRootKey, initDbRootKey, getSyncPassphrase } from '@glance-apps/sync'
 import { checkVaultPassphrase } from '@/sync/vaultPassphraseCheck'
@@ -373,6 +374,8 @@ function AppInner() {
 
   // Full-screen (hide the status bar) in landscape, restore it in portrait.
   useEffect(() => initFullScreenInLandscape(), [])
+  const wordmarkRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => wordmarkRef.current ? redrawAfterRotation(wordmarkRef.current) : undefined, [])
 
   // Initialize sync engine on mount
   useEffect(() => {
@@ -821,7 +824,7 @@ function AppInner() {
         {/* Logo + heatmap */}
         <div className="flex items-end gap-5 min-w-0">
           <div className="shrink-0">
-            <h1 className="text-2xl min-[360px]:text-3xl sm:text-4xl short:!text-xl short:!leading-none font-black tracking-tight leading-none text-slate-900 dark:text-slate-100">
+            <h1 ref={wordmarkRef} className="text-2xl min-[360px]:text-3xl sm:text-4xl short:!text-xl short:!leading-none font-black tracking-tight leading-none text-slate-900 dark:text-slate-100">
               last<span className="italic text-green-400">GLANCE</span>
             </h1>
             <p className="text-xs text-slate-400 dark:text-slate-600 mt-1 tracking-wide short:hidden">{t('app.tagline')}</p>
