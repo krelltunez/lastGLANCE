@@ -51,8 +51,11 @@ height (360 x 427). A fold is a resize with the page mounted.
 - The safe area has four sides. The iPhone Duo's camera and clock are a strip
   at the side, even upright: the page has `app-safe-x`, a modal's overlay
   `app-safe-bottom` (all four sides), and anything else `fixed` adds the insets.
-- On iOS the keyboard plugin shrinks the page above the keys. It is left out of
-  Android by `includePlugins`, so a new plugin has to be added to that list.
+- On iOS `BridgeViewController.swift` shrinks the page above the keyboard, by
+  SwiftUI's measure of the room and never by the keyboard's own reports, which
+  are wrong while a Duo unfolds. The keyboard plugin only stops WebKit panning.
+  It is left out of Android by `includePlugins`, so a new plugin has to be added
+  to that list.
 - Nothing is measured once: use `useMediaQuery` or `onWidthChange`.
 - `npm run test:short-viewport` (CI runs it) measures it in Chromium, across
   every language and a fold. Extend it when a change touches a sheet, the

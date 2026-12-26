@@ -55,10 +55,10 @@ const config: CapacitorConfig = {
       style: 'DARK',
       overlaysWebView: true,
     },
-    // iOS only. The WebView shrinks when the keyboard comes up, so a sheet's
-    // buttons stay above the keys and the page's own height rules apply. As
-    // thingGLANCE does.
-    Keyboard: { resize: KeyboardResize.Native },
+    // iOS only. The plugin is here to stop WebKit panning the page for the
+    // keyboard. The WebView is made shorter by the app itself, in
+    // ios/App/App/BridgeViewController.swift, so not by the plugin as well.
+    Keyboard: { resize: KeyboardResize.None },
     // Notification status-bar icon + accent. smallIcon points at the monochrome
     // contribution-grid drawable (res/drawable/ic_stat_notify); without it the
     // plugin falls back to a generic info glyph. iconColor tints the icon/accent
