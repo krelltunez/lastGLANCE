@@ -153,6 +153,7 @@ function ToastCard({ toast, onDismiss }: { toast: ToastItem; onDismiss: () => vo
 
   return (
     <div
+      data-toast
       className={`flex items-start gap-3 px-4 py-3 rounded-xl shadow-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/80 w-72 max-w-full transition-all duration-200 ${
         exiting ? 'opacity-0 translate-x-3' : 'opacity-100 translate-x-0'
       }`}
@@ -213,7 +214,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         // so overlap means blocked taps). max-w guards the 288px card on
         // narrow phones: never wider than the viewport minus the FAB column
         // and a matching left inset.
-        <div className="fixed z-[60] flex flex-col gap-2 items-end bottom-6 right-28 max-w-[calc(100vw-136px)]">
+        // On a short viewport the FABs are one row along the bottom, so toasts
+        // sit above it, and only the newest shows: four stacked cards are
+        // taller than the screen. The ones under it wait their turn.
+        <div className="fixed z-[60] flex flex-col gap-2 items-end bottom-6 right-28 max-w-[calc(100vw-136px)] short:right-4 short:max-w-[calc(100vw-2rem)] short:bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] short:[&>*:not(:last-child)]:hidden">
           {toasts.map(toast => (
             <ToastCard key={toast.id} toast={toast} onDismiss={() => dismiss(toast.id)} />
           ))}

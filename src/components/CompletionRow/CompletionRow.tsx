@@ -51,7 +51,7 @@ export function CompletionRow({ evt, onDelete, onEditNote, userName, heading }: 
   }
 
   return (
-    <div className="flex items-start gap-3 py-2.5 border-b border-slate-100 dark:border-slate-700/30 group">
+    <div data-completion className="flex items-start gap-3 py-2.5 border-b border-slate-100 dark:border-slate-700/30 group">
       <div className="flex-1 min-w-0">
         {heading}
         <div className="flex items-baseline gap-2 flex-wrap">

@@ -4,6 +4,8 @@ import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { formatDayPeriod, uses24HourClock } from '@/utils/datetime'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
+import { SHORT_VIEWPORT } from '@/utils/viewport'
 
 interface Props {
   /** "HH:mm", 24-hour. */
@@ -38,13 +40,16 @@ export function ClockTimePicker({ value, onChange, onClose }: Props) {
     return () => document.removeEventListener('keydown', onKeyDown, true)
   }, [])
 
-  const wide = typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches
-  const clockSize = wide ? 280 : 240
+  // Live, so a fold with the picker open redraws the face at its new size.
+  // Short: a smaller face, and the time takes the heading's place.
+  const short = useMediaQuery(SHORT_VIEWPORT)
+  const wide = useMediaQuery('(min-width: 640px)') && !short
+  const clockSize = wide ? 280 : short ? 208 : 240
   const cx = clockSize / 2
-  const outerR = wide ? 114 : 97
+  const outerR = wide ? 114 : short ? 84 : 97
   const innerR = Math.round(outerR * 0.62)
-  const outerBtn = wide ? 44 : 36
-  const innerBtn = wide ? 36 : 28
+  const outerBtn = wide ? 44 : short ? 34 : 36
+  const innerBtn = wide ? 36 : short ? 26 : 28
 
   function confirm() {
     onChange(`${String(hour).padStart(2, '0')}:${String(minute).padStart(2, '0')}`)
@@ -159,61 +164,63 @@ export function ClockTimePicker({ value, onChange, onClose }: Props) {
 
   const bigText = wide ? 'text-4xl w-16' : 'text-3xl w-12'
 
+  const timeReadout = (
+    <div className={`flex items-center gap-1 ${short ? 'px-1 py-0.5' : 'px-4 py-2'} rounded-2xl bg-slate-100 dark:bg-slate-900/60`}>
+      <button
+        type="button"
+        onClick={() => setMode('hour')}
+        className={`${bigText} font-bold rounded-xl py-1 text-center transition-colors ${mode === 'hour' ? 'bg-green-500 text-white' : 'text-slate-800 dark:text-slate-100'}`}
+      >
+        {displayHour}
+      </button>
+      <span className={`${wide ? 'text-4xl' : 'text-3xl'} font-bold text-slate-500 dark:text-slate-400 select-none`}>:</span>
+      <button
+        type="button"
+        onClick={() => setMode('minute')}
+        className={`${bigText} font-bold rounded-xl py-1 text-center transition-colors ${mode === 'minute' ? 'bg-green-500 text-white' : 'text-slate-800 dark:text-slate-100'}`}
+      >
+        {String(minute).padStart(2, '0')}
+      </button>
+      {!use24 && (
+        <button
+          type="button"
+          onClick={toggleAMPM}
+          className={`${wide ? 'text-base px-3 py-2' : 'text-sm px-2.5 py-1.5'} font-semibold rounded-xl ml-1 transition-colors bg-white text-slate-600 hover:bg-slate-200 shadow-sm dark:shadow-none dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600`}
+        >
+          {formatDayPeriod(isAM)}
+        </button>
+      )}
+    </div>
+  )
+
   // Portaled to body: the log modal's backdrop-blur makes it the containing
   // block for fixed children, which would trap this overlay inside the sheet.
   return createPortal(
     <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[90]" onClick={onClose}>
-      <div className={`bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-3xl shadow-2xl ${wide ? 'p-7' : 'p-5'}`} onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-4">
-          <h3 className={`${wide ? 'text-base' : 'text-sm'} font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400`}>{t('dateTimePicker.setTime')}</h3>
+      <div data-clock-picker className={`bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-3xl shadow-2xl ${wide ? 'p-7' : short ? 'p-3' : 'p-5'}`} onClick={e => e.stopPropagation()}>
+        <div className={`flex items-center justify-between ${short ? 'mb-2' : 'mb-4'}`}>
+          {short ? timeReadout : <h3 className={`${wide ? 'text-base' : 'text-sm'} font-semibold tracking-wide uppercase text-slate-500 dark:text-slate-400`}>{t('dateTimePicker.setTime')}</h3>}
           <button type="button" onClick={onClose} className={`${wide ? 'p-2' : 'p-1'} rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors`}>
             <X size={wide ? 20 : 17} className="text-slate-500 dark:text-slate-400" />
           </button>
         </div>
 
-        <div className="flex justify-center mb-5">
-          <div className="flex items-center gap-1 px-4 py-2 rounded-2xl bg-slate-100 dark:bg-slate-900/60">
-            <button
-              type="button"
-              onClick={() => setMode('hour')}
-              className={`${bigText} font-bold rounded-xl py-1 text-center transition-colors ${mode === 'hour' ? 'bg-green-500 text-white' : 'text-slate-800 dark:text-slate-100'}`}
-            >
-              {displayHour}
-            </button>
-            <span className={`${wide ? 'text-4xl' : 'text-3xl'} font-bold text-slate-500 dark:text-slate-400 select-none`}>:</span>
-            <button
-              type="button"
-              onClick={() => setMode('minute')}
-              className={`${bigText} font-bold rounded-xl py-1 text-center transition-colors ${mode === 'minute' ? 'bg-green-500 text-white' : 'text-slate-800 dark:text-slate-100'}`}
-            >
-              {String(minute).padStart(2, '0')}
-            </button>
-            {!use24 && (
-              <button
-                type="button"
-                onClick={toggleAMPM}
-                className={`${wide ? 'text-base px-3 py-2' : 'text-sm px-2.5 py-1.5'} font-semibold rounded-xl ml-1 transition-colors bg-white text-slate-600 hover:bg-slate-200 shadow-sm dark:shadow-none dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600`}
-              >
-                {formatDayPeriod(isAM)}
-              </button>
-            )}
-          </div>
-        </div>
+        {!short && <div className="flex justify-center mb-5">{timeReadout}</div>}
 
-        <div className="flex justify-center mb-5">{renderClock()}</div>
+        <div className={`flex justify-center ${short ? 'mb-2' : 'mb-5'}`}>{renderClock()}</div>
 
         <div className="flex gap-2">
           <button
             type="button"
             onClick={onClose}
-            className={`flex-1 ${wide ? 'py-3 text-base' : 'py-2.5 text-sm'} rounded-2xl font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600 transition-colors`}
+            className={`flex-1 ${wide ? 'py-3 text-base' : short ? 'py-2 text-sm' : 'py-2.5 text-sm'} rounded-2xl font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600 transition-colors`}
           >
             {t('dateTimePicker.cancel')}
           </button>
           <button
             type="button"
             onClick={confirm}
-            className={`flex-1 ${wide ? 'py-3 text-base' : 'py-2.5 text-sm'} rounded-2xl font-medium bg-green-500 text-white hover:bg-green-600 transition-colors`}
+            className={`flex-1 ${wide ? 'py-3 text-base' : short ? 'py-2 text-sm' : 'py-2.5 text-sm'} rounded-2xl font-medium bg-green-500 text-white hover:bg-green-600 transition-colors`}
           >
             {t('dateTimePicker.ok')}
           </button>

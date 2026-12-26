@@ -14,6 +14,7 @@ import { ActivityLogModal } from '@/components/ActivityLogModal/ActivityLogModal
 import { JournalModal } from '@/components/JournalModal/JournalModal'
 import { PeopleJournalModal } from '@/components/JournalModal/PeopleJournalModal'
 import { getAllInteractions, getPeople, PEOPLE_CHANGED_EVENT } from '@/people/queries'
+import { keepFocusedFieldInView } from '@/utils/viewport'
 import { interactionCountsByDay, visibleInteractions } from '@/people/journal'
 import { visibleToMe } from '@/people/home'
 import { TooltipHost } from '@/components/Tooltip/Tooltip'
@@ -737,6 +738,8 @@ function AppInner() {
     }
   }, [setAttentionOnly])
 
+  useEffect(() => keepFocusedFieldInView(), [])
+
   // The D shortcut flips to an explicit light/dark, leaving 'system'.
   const toggleTheme = useCallback(() => {
     setThemePref(isDarkRef.current ? 'light' : 'dark')
@@ -814,17 +817,17 @@ function AppInner() {
         paddingBottom: 'env(safe-area-inset-bottom)',
       }}
     >
-      <header className="app-safe-top shrink-0 px-5 pb-4 border-b border-slate-200 dark:border-slate-800/80 flex items-end justify-between gap-4">
+      <header className="app-safe-top shrink-0 px-5 pb-4 short:pb-2 border-b border-slate-200 dark:border-slate-800/80 flex items-end justify-between gap-4">
         {/* Logo + heatmap */}
         <div className="flex items-end gap-5 min-w-0">
           <div className="shrink-0">
-            <h1 className="text-2xl min-[360px]:text-3xl sm:text-4xl font-black tracking-tight leading-none text-slate-900 dark:text-slate-100">
+            <h1 className="text-2xl min-[360px]:text-3xl sm:text-4xl short:!text-xl short:!leading-none font-black tracking-tight leading-none text-slate-900 dark:text-slate-100">
               last<span className="italic text-green-400">GLANCE</span>
             </h1>
-            <p className="text-xs text-slate-400 dark:text-slate-600 mt-1 tracking-wide">{t('app.tagline')}</p>
+            <p className="text-xs text-slate-400 dark:text-slate-600 mt-1 tracking-wide short:hidden">{t('app.tagline')}</p>
             {/* Under the wordmark rather than in a row of its own, so the
                 switch costs no vertical space below the header. */}
-            <nav className="mt-2.5" aria-label={t('app.modeSwitch')}>
+            <nav className="mt-2.5 short:mt-1.5" aria-label={t('app.modeSwitch')}>
               <div className="inline-flex p-0.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900" role="tablist">
                 {(['chores', 'people'] as const).map(m => (
                   <button
@@ -832,7 +835,7 @@ function AppInner() {
                     role="tab"
                     aria-selected={mode === m}
                     onClick={() => setMode(m)}
-                    className={`px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+                    className={`px-3 short:px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
                       mode === m
                         ? 'bg-white dark:bg-slate-800 text-green-500 dark:text-green-400 shadow-sm'
                         : 'text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
@@ -862,11 +865,11 @@ function AppInner() {
         {/* Controls */}
         <div className="flex flex-col items-end gap-1.5 shrink-0">
 
-          {/* ── Mobile: a 2x2 block. Journal and Settings above; below, Pinned
+          {/* ── Mobile: a 2x2 block (one row on a short viewport). Journal and Settings above; below, Pinned
               and Edit for Chores, Circles and Add person for People. The
               heatmap is hidden at this width, so the journal gets its own
               button rather than hiding inside settings. ── */}
-          <div className="grid grid-cols-2 gap-2 sm:hidden">
+          <div className="grid grid-cols-2 gap-2 short:grid-cols-4 short:gap-1.5 sm:hidden">
             <button
               onClick={() => openJournal(null)}
               className="p-2 rounded-lg text-slate-400 dark:text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors"

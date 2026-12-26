@@ -44,6 +44,28 @@ jobs:
       - name: Typecheck the desktop shell
         run: npm run build:electron:main
 
+  # Short screens and folds, measured in Chromium (e2e/short-viewport.mjs).
+  short-viewport:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright-core install --with-deps chromium
+
+      - name: Measure
+        run: npm run test:short-viewport
+
   # The Stream Deck plugin (docs/mcp-and-stream-deck.md, section 6). Its tests
   # run in the checks job with the app's; this builds the bundle, checks its
   # types and the manifest, and packs it. The icon table is generated from the

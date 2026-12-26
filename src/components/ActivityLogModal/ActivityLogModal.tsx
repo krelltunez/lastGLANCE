@@ -61,8 +61,8 @@ export function ActivityLogModal({ onClose }: Props) {
       className="fixed inset-0 z-60 flex items-end sm:items-center justify-center app-safe-bottom bg-black/40 dark:bg-black/60 backdrop-blur-sm"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="w-full sm:max-w-lg bg-white dark:bg-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/50 flex flex-col max-h-[85svh]">
-        <div className="flex items-center gap-3 px-6 pt-5 pb-4 shrink-0 border-b border-slate-100 dark:border-slate-700/40">
+      <div className="w-full sm:max-w-lg bg-white dark:bg-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/50 flex flex-col max-h-dialog">
+        <div className="flex items-center gap-3 px-6 pt-5 pb-4 short:pt-3 short:pb-2 shrink-0 border-b border-slate-100 dark:border-slate-700/40">
           <ScrollText size={18} className="text-green-400 shrink-0" />
           <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100 flex-1">
             {t('activityLog.title')}

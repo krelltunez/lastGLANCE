@@ -25,7 +25,7 @@ export function WelcomeModal({ onGetStarted, onClearSample, clearing }: Props) {
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center app-safe-bottom bg-black/40 dark:bg-black/60 backdrop-blur-sm"
       onClick={e => { if (e.target === e.currentTarget) onGetStarted() }}
     >
-      <div className="w-full sm:max-w-sm max-h-[90svh] flex flex-col bg-white dark:bg-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/50">
+      <div className="w-full sm:max-w-sm max-h-sheet flex flex-col bg-white dark:bg-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/50">
         <div className="flex-1 min-h-0 overflow-y-auto px-6 pt-6 pb-1">
         <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-200 mb-1">
           {t('welcome.title')}
@@ -47,7 +47,7 @@ export function WelcomeModal({ onGetStarted, onClearSample, clearing }: Props) {
         </ul>
         </div>
 
-        <div className="shrink-0 flex gap-3 px-6 pt-4 pb-6 border-t border-slate-100 dark:border-slate-700/40">
+        <div className="shrink-0 flex gap-3 px-6 pt-4 pb-6 short:pt-2.5 short:pb-3 border-t border-slate-100 dark:border-slate-700/40">
           <button
             onClick={onClearSample}
             disabled={clearing}

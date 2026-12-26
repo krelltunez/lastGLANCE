@@ -91,10 +91,11 @@ export function SearchModal({ data, onSelect, onCreate, onClose }: Props) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] px-4 bg-black/40 dark:bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center pt-[12vh] short:pt-[calc(env(safe-area-inset-top)+0.5rem)] px-4 bg-black/40 dark:bg-black/60 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
+        data-search-panel
         className="w-full max-w-lg bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/50 overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
@@ -126,7 +127,7 @@ export function SearchModal({ data, onSelect, onCreate, onClose }: Props) {
 
         {/* Results */}
         {q !== '' && (
-          <div className="max-h-72 overflow-y-auto">
+          <div className="max-h-72 short:max-h-[calc(100svh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-4.5rem)] overflow-y-auto">
             {results.length === 0 && (
               <p className="text-center text-sm text-slate-400 dark:text-slate-500 pt-6 pb-2">{t('search.noResults')}</p>
             )}

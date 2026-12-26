@@ -71,6 +71,7 @@ export function DateTimePicker({ date, time, onDateChange, onTimeChange, maxDate
       {/* Trigger */}
       <button
         type="button"
+        data-date-trigger
         onClick={() => setOpen(o => !o)}
         className={`
           w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm border transition-colors text-left
@@ -158,6 +159,7 @@ export function DateTimePicker({ date, time, onDateChange, onTimeChange, maxDate
             <span className="text-xs text-slate-400 dark:text-slate-500">{t('dateTimePicker.time')}</span>
             <button
               type="button"
+              data-time-trigger
               onClick={() => setTimeOpen(true)}
               disabled={!date}
               className="flex-1 text-sm text-slate-700 dark:text-slate-200 text-right focus:outline-none disabled:text-slate-300 dark:disabled:text-slate-700 disabled:cursor-not-allowed"
@@ -183,6 +185,7 @@ export function DateTimePicker({ date, time, onDateChange, onTimeChange, maxDate
               {t('dateTimePicker.clear')}
             </button>
             <button
+              data-date-today
               onClick={() => { onDateChange(today); setViewDate(dayjs()); onTimeChange('') }}
               className="text-xs text-green-500 dark:text-green-400 hover:text-green-400 dark:hover:text-green-300 transition-colors font-medium"
             >

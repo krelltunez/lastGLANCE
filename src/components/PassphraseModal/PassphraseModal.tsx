@@ -41,8 +41,8 @@ export function PassphraseModal({ onSubmit, onClose }: Props) {
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center app-safe-bottom bg-black/40 dark:bg-black/60 backdrop-blur-sm"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
-      <div className="w-full sm:max-w-sm max-h-[90svh] flex flex-col bg-white dark:bg-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/50">
-        <div className="shrink-0 flex items-center justify-between px-6 pt-6 pb-5">
+      <div className="w-full sm:max-w-sm max-h-sheet flex flex-col bg-white dark:bg-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/50">
+        <div className="shrink-0 flex items-center justify-between px-6 pt-6 pb-5 short:pt-3 short:pb-2">
           <h2 className="text-sm font-semibold text-slate-800 dark:text-slate-200">{t('passphrase.title')}</h2>
           <button
             onClick={onClose}

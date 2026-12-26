@@ -119,7 +119,7 @@ export function PaywallModal({ billing }: Props) {
 
   const body = (
     <div className="fixed inset-0 z-[80] flex items-end sm:items-center justify-center app-safe-bottom bg-slate-50 dark:bg-slate-950">
-      <div className="w-full sm:max-w-sm bg-white dark:bg-slate-800 rounded-t-2xl sm:rounded-2xl p-6 shadow-2xl border border-slate-200 dark:border-slate-700/50 max-h-[90svh] overflow-y-auto">
+      <div className="w-full sm:max-w-sm bg-white dark:bg-slate-800 rounded-t-2xl sm:rounded-2xl p-6 shadow-2xl border border-slate-200 dark:border-slate-700/50 max-h-sheet overflow-y-auto">
         <div className="flex items-start justify-between mb-1">
           <h2 className="text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
             last<span className="italic text-green-400">GLANCE</span>

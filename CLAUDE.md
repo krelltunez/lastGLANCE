@@ -38,6 +38,21 @@ Working notes for AI-assisted sessions in this repo.
   resolve the ~1.7k `ic_lucide_*` drawables by name (`getIdentifier`), which
   resource shrinking would strip.
 
+## Short viewports and folds
+
+The harshest screen is the Clicks Communicator's: a phone's width and half its
+height (360 x 427). A fold is a resize with the page mounted.
+
+- `short:` (max-height 500px, `src/utils/viewport.ts`) is the family's one
+  height breakpoint, registered with `addVariant` in `tailwind.config.ts`, never
+  under `screens`. `sm:` and `lg:` win over it. `stacked:` is the log sheet's,
+  for its two halves one above the other.
+- Sheets take their height from `max-h-sheet` / `max-h-dialog`, never a `vh`.
+- Nothing is measured once: use `useMediaQuery` or `onWidthChange`.
+- `npm run test:short-viewport` (CI runs it) measures it in Chromium, across
+  every language and a fold. Extend it when a change touches a sheet, the
+  header, the floating buttons or anything placed from a measurement.
+
 ## Google Play (learned the hard way, 2026-07)
 
 - **NEVER create a Play app entry as Free unless it will stay free forever.**
@@ -114,8 +129,8 @@ from dayGLANCE). The rules that are load-bearing:
   workflow uploads the feed files after the installers.
 - **The library ships by name.** The package excludes `node_modules` and lists
   main's runtime packages; `builderConfig.test.ts` holds the list to the
-  closure of what main imports. A nested copy (`electron-updater/node_modules/
-  semver`, `builder-util-runtime/node_modules/sax`) must be a FileSet: a
+  closure of what main imports. A nested copy (`builder-util-runtime/
+  node_modules/sax`) must be a FileSet: a
   `node_modules/x/**/*` pattern does not carry it, and the packaged library
   then fails to load. `scripts/verify-mas-compileout.mjs --direct` checks a
   built artifact.

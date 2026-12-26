@@ -1,0 +1,241 @@
+#!/usr/bin/env node
+// Short viewports and folds, measured in a real browser: jsdom has no layout,
+// so the unit tests cannot see a button pushed off the screen. The harshest
+// shape is the Clicks Communicator's, a normal phone's width and half its
+// height; every foldable is an easier version of it.
+//
+//   - at each short size, in every language: the header stays small and fits,
+//     the floating buttons are one row, reminders stay on the screen, and the
+//     log sheet, its clock, search and the journal can all be used;
+//   - across a fold, which is a resize with the page mounted: a half-filled
+//     form keeps its text, the clock redraws, the year strip still shows its
+//     newest weeks, the open tab is on screen and no cards overlap.
+//
+// Usage: npm run test:short-viewport. Starts its own dev server. CHROME_PATH
+// names a Chromium; without it playwright-core looks for its own.
+import { chromium } from 'playwright-core'
+import { createServer } from 'vite'
+import { readdirSync } from 'node:fs'
+
+const SHORT = [[360, 427], [393, 465], [365, 365], [844, 390]]
+const DUO_OUTER = [466, 678]
+const FOLD_COVER = { width: 393, height: 851 }
+const FOLD_INNER = { width: 1092, height: 984 }
+const LOCALES = readdirSync(new URL('../public/locales/', import.meta.url), { withFileTypes: true })
+  .filter(d => d.isDirectory()).map(d => d.name)
+
+const failures = []
+const check = (ok, what) => {
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}`)
+  if (!ok) failures.push(what)
+}
+
+const server = await createServer({ server: { port: 5197, strictPort: true, hmr: false, watch: null }, logLevel: 'error' })
+await server.listen()
+const url = 'http://localhost:5197/'
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] })
+
+async function open(width, height, locale = 'en') {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true })
+  await context.addInitScript(lng => {
+    localStorage.setItem('lg-welcome-dismissed', '1')
+    localStorage.setItem('i18nextLng', lng)
+  }, locale)
+  const page = await context.newPage()
+  page.setDefaultTimeout(10000)
+  page.on('pageerror', e => check(false, `page error: ${e.message}`))
+  await page.goto(url)
+  await page.locator('[data-cat-tab-id]').first().waitFor({ state: 'attached', timeout: 60000 })
+  return { context, page }
+}
+
+/** Every chore long overdue and announced, with a year of history behind it. */
+async function makeOverdue(page) {
+  await page.evaluate(async () => {
+    const db = await new Promise((res, rej) => {
+      const r = indexedDB.open('lastglance'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error)
+    })
+    const tx = db.transaction(['chores', 'completionEvents'], 'readwrite')
+    const store = tx.objectStore('chores')
+    store.getAll().onsuccess = e => {
+      for (const c of e.target.result) {
+        store.put({ ...c, notify_when_overdue: true, target_cadence_days: 2, seasonal_start: null, seasonal_end: null })
+      }
+      const events = tx.objectStore('completionEvents')
+      events.clear()
+      for (const c of e.target.result) {
+        for (let d = 10; d < 360; d += 10) {
+          events.add({ sync_id: crypto.randomUUID(), chore_id: c.id, completed_at: new Date(Date.now() - d * 864e5).toISOString(), note: null, source: 'manual', completed_by_user_sync_id: null })
+        }
+      }
+    }
+    await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error) })
+    db.close()
+  })
+  await page.reload()
+  await page.locator('[data-toast]').last().waitFor()
+  await settle(page)
+}
+
+const settle = page => page.waitForTimeout(500)
+const openLog = async page => {
+  await page.evaluate(() => {
+    const row = [...document.querySelectorAll('[data-chore-row]')].find(e => e.offsetWidth > 0)
+    row.click()
+  })
+  await page.locator('[data-log-sheet]').waitFor()
+  await settle(page)
+}
+/** On the screen, whole, once scrolled to. */
+const reachable = (page, locator) => locator.evaluate(async el => {
+  el.scrollIntoView({ block: 'center' })
+  await new Promise(r => requestAnimationFrame(r))
+  const r = el.getBoundingClientRect()
+  const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+  return r.top >= 0 && r.bottom <= innerHeight + 1 && el.contains(hit)
+})
+const inside = (page, locator) => locator.evaluate(el => {
+  const r = el.getBoundingClientRect()
+  return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight && r.right <= innerWidth
+})
+const stripAtEnd = page => page.locator('[data-year-strip]').evaluate(el => el.scrollLeft + el.clientWidth >= el.scrollWidth - 2)
+
+async function shortScreen([w, h]) {
+  const at = `${w}x${h}`
+  const { context, page } = await open(w, h)
+  await makeOverdue(page)
+
+  const fabs = await page.locator('[data-fabs] button').evaluateAll(els => els.map(e => e.getBoundingClientRect()).map(r => r.top + r.height / 2))
+  check(fabs.length >= 4 && Math.max(...fabs) - Math.min(...fabs) < 2, `${at}: the floating buttons are one row`)
+  const toasts = page.locator('[data-toast]:visible')
+  check(await toasts.count() === 1 && await inside(page, toasts.first()), `${at}: one reminder shows, whole`)
+  // The rest wait behind it: close them all to reach the page.
+  while (await toasts.count()) { await toasts.last().locator('button').last().click(); await page.waitForTimeout(350) }
+
+  await openLog(page)
+  check(await reachable(page, page.locator('[data-log-submit]')), `${at}: the log button can be reached`)
+  check(await reachable(page, page.locator('[data-log-sheet] [data-completion]').last()), `${at}: the oldest completion can be reached`)
+  await page.locator('[data-date-trigger]').click()
+  check(await reachable(page, page.locator('[data-log-submit]')), `${at}: the log button can be reached with the calendar open`)
+  await page.locator('[data-date-today]').click()
+  await page.locator('[data-time-trigger]').click()
+  check(await inside(page, page.locator('[data-clock-picker]')), `${at}: the clock fits`)
+  await page.keyboard.press('Escape')
+  await page.locator('[data-clock-picker]').waitFor({ state: 'detached' })
+  await page.keyboard.press('Escape')
+  await page.locator('[data-log-sheet]').waitFor({ state: 'detached' })
+
+  await page.evaluate(() => dispatchEvent(new Event('lg:open-search')))
+  await page.locator('[data-search-panel] input').fill('a')
+  check(await inside(page, page.locator('[data-search-panel]')), `${at}: search results fit`)
+  await page.keyboard.press('Escape')
+  await page.locator('[data-search-panel]').waitFor({ state: 'detached' })
+
+  await page.keyboard.press('j')
+  const journal = page.locator('[data-journal-scroll]')
+  await journal.waitFor({ state: 'attached' })
+  // Until its entries load, the sheet is only as tall as its filters.
+  await journal.locator('.sticky').first().waitFor()
+  check(await journal.evaluate(el => el.clientHeight) >= h * 0.7, `${at}: the journal scrolls in most of the screen`)
+  await context.close()
+}
+
+async function headerInEveryLanguage() {
+  const { context, page } = await open(360, 427)
+  for (const lng of LOCALES) {
+    await context.addInitScript(l => localStorage.setItem('i18nextLng', l), lng)
+    await page.reload()
+    await page.locator('[data-cat-tab-id]').first().waitFor({ state: 'attached' })
+    const m = await page.evaluate(() => {
+      const header = document.querySelector('header')
+      const [left, right] = [header.children[0], header.children[1]].map(e => e.getBoundingClientRect())
+      const nav = header.querySelector('nav > div').getBoundingClientRect()
+      return { height: header.offsetHeight, gap: right.left - Math.max(left.right, nav.right), over: document.documentElement.scrollWidth - innerWidth, right: right.right }
+    })
+    check(m.height <= 80 && m.gap >= 0 && m.right <= 360 && m.over <= 0, `360x427 ${lng}: the header is ${m.height}px and nothing in it meets (gap ${Math.round(m.gap)}px)`)
+  }
+  await context.close()
+}
+
+async function duoOuter([w, h]) {
+  const { context, page } = await open(w, h)
+  await makeOverdue(page)
+  while (await page.locator('[data-toast]').count()) { await page.locator('[data-toast] button:last-child').last().click(); await page.waitForTimeout(350) }
+  await openLog(page)
+  await page.locator('[data-date-trigger]').click()
+  check(await reachable(page, page.locator('[data-log-submit]')), `${w}x${h}: the log button can be reached with the calendar open`)
+  check(await reachable(page, page.locator('[data-log-sheet] [data-completion]').last()), `${w}x${h}: and so can the oldest completion`)
+  await context.close()
+}
+
+async function fold() {
+  const { context, page } = await open(FOLD_INNER.width, FOLD_INNER.height)
+  await makeOverdue(page)
+  while (await page.locator('[data-toast]').count()) { await page.locator('[data-toast] button:last-child').last().click(); await page.waitForTimeout(350) }
+  const to = async size => { await page.setViewportSize(size); await settle(page) }
+
+  await openLog(page)
+  const note = page.locator('[data-log-sheet] input[type=text]').first()
+  await note.fill('half a note')
+  await to(FOLD_COVER)
+  check(await note.inputValue() === 'half a note', 'fold: the half-written note is kept')
+  check(await stripAtEnd(page), 'fold: the year strip still shows its newest weeks')
+  await page.locator('[data-date-trigger]').click()
+  await page.locator('[data-date-today]').click()
+  await page.locator('[data-time-trigger]').click()
+  const face = () => page.locator('[data-clock-picker] svg[width]').filter({ has: page.locator('line') }).last().evaluate(e => e.clientWidth)
+  const closed = await face()
+  await to(FOLD_INNER)
+  check(await face() > closed, 'unfold: the open clock redraws at the larger size')
+  check(await inside(page, page.locator('[data-clock-picker]')), 'unfold: and fits')
+  await page.keyboard.press('Escape')
+  check(await note.inputValue() === 'half a note', 'unfold: the note is still there')
+  await page.keyboard.press('Escape')
+
+  // A form folded with the cursor in its last field.
+  await page.evaluate(() => dispatchEvent(new Event('lg:new-chore')))
+  const field = page.locator('.fixed input[type=number], .fixed input[inputmode=numeric]').last()
+  await field.fill('30')
+  await to({ width: 393, height: 465 })
+  check(await field.evaluate(el => {
+    const r = el.getBoundingClientRect()
+    return document.activeElement === el && el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))
+  }), 'fold: the field being typed in stays on the screen')
+  check(await field.inputValue() === '30', 'fold: with what was typed')
+  await page.keyboard.press('Escape')
+  await to(FOLD_INNER)
+
+  const lastTabShows = () => page.locator('[data-cat-tab-id]').last().evaluate(e => {
+    const r = e.getBoundingClientRect()
+    return r.left >= 0 && r.right <= innerWidth + 1
+  })
+  // The last tab, opened where every tab fits and the strip has no need to scroll.
+  await to({ width: 900, height: 984 })
+  await page.locator('[data-cat-tab-id]').last().click()
+  await settle(page)
+  await to({ width: 320, height: 851 })
+  check(await lastTabShows(), 'fold: the open tab is on the screen')
+  // Out to the wide layout and back.
+  await to(FOLD_INNER)
+  const overlaps = await page.evaluate(() => {
+    const r = [...document.querySelectorAll('[data-cat-card-id]')].map(e => e.getBoundingClientRect())
+    return r.length < 2 || r.some((a, i) => a.height === 0 || r.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1))
+  })
+  check(!overlaps, 'unfold: the category cards do not overlap')
+  await to(FOLD_COVER)
+  check(await lastTabShows(), 'fold from the wide layout: so is it')
+  await context.close()
+}
+
+try {
+  // The first load compiles the app; the rest then run side by side.
+  await headerInEveryLanguage()
+  await Promise.all([...SHORT.map(shortScreen), duoOuter(DUO_OUTER), fold()])
+} catch (e) {
+  check(false, `stopped: ${e.message}`)
+} finally {
+  await browser.close()
+  await server.close()
+}
+console.log(failures.length ? `\n${failures.length} failed` : '\nAll good')
+process.exit(failures.length ? 1 : 0)

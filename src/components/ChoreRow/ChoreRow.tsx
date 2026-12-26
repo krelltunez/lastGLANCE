@@ -125,6 +125,7 @@ export function ChoreRow({ chore, categoryName, editMode, onTap, onEdit, onDelet
 
   return (
     <div
+      data-chore-row
       onClick={() => onTap(chore)}
       className={`${uniform ? 'h-full ' : ''}relative overflow-hidden rounded-xl bg-white dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/40 cursor-pointer group transition-colors hover:border-slate-300 dark:hover:border-slate-600/60`}
       role="button"
