@@ -42,6 +42,28 @@ class BridgeViewController: CAPBridgeViewController {
         webView?.scrollView.backgroundColor = launch
     }
 
+    // MARK: Status bar
+
+    /// Hidden on a phone on its side, where its height is missed, and nowhere
+    /// else: an unfolded phone or an iPad has the room. The rule is
+    /// src/native/statusBar.ts's, which keeps it for Android, but judged here by
+    /// the window. The page has the keyboard taken out of its height, and just
+    /// after an iPhone Duo unfolds it is told an orientation that is out of date.
+    override var prefersStatusBarHidden: Bool {
+        guard let size = view.window?.bounds.size else { return super.prefersStatusBarHidden }
+        return size.width > size.height && size.height <= 500
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        // The window has its new size from inside the animation on.
+        coordinator.animate(alongsideTransition: { [weak self] _ in
+            self?.setNeedsStatusBarAppearanceUpdate()
+        }, completion: { [weak self] _ in
+            self?.setNeedsStatusBarAppearanceUpdate()
+        })
+    }
+
     // MARK: Keyboard
 
     /// Holds the web view above the keyboard, by the room SwiftUI finds there.
@@ -57,6 +79,7 @@ class BridgeViewController: CAPBridgeViewController {
     /// it would shrink along with it. It lies behind it, in the window.
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        setNeedsStatusBarAppearanceUpdate()
         guard keyboardProbe == nil, let window = view.window else { return }
         let probe = UIHostingController(rootView: KeyboardProbe { [weak self] height in
             self?.roomAboveKeyboard = height
@@ -70,7 +93,7 @@ class BridgeViewController: CAPBridgeViewController {
         window.insertSubview(probe.view, at: 0)
         keyboardProbe = probe
         // The status bar plugin gives the web view the whole window again a
-        // moment after every turn, and whenever the bar hides or shows.
+        // moment after every turn.
         webViewFrame = webView?.observe(\.frame) { [weak self] _, _ in self?.fitWebView() }
     }
 
