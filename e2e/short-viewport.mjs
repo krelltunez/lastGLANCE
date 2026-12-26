@@ -11,7 +11,9 @@
 //     form keeps its text, the clock redraws, the year strip still shows its
 //     newest weeks, the open tab is on screen and no cards overlap;
 //   - at a phone's full height, under each kind of status bar: the logo clears
-//     it, with no band of empty space between them in the phone apps.
+//     it, with no band of empty space between them in the phone apps;
+//   - in each pose of an iPhone Duo and on an iPhone on its side: nothing to
+//     press is under the strip at the side, and the forms fit above the keys.
 //
 // Usage: npm run test:short-viewport. Starts its own dev server. CHROME_PATH
 // names a Chromium; without it playwright-core looks for its own.
@@ -23,6 +25,17 @@ const SHORT = [[360, 427], [393, 465], [365, 365], [844, 390]]
 const DUO_OUTER = [466, 678]
 const FOLD_COVER = { width: 393, height: 851 }
 const FOLD_INNER = { width: 1092, height: 984 }
+// [name, width, height, insets top/right/bottom/left], as the simulator gives them.
+const SIDE_STRIP = [
+  ['Duo folded', 466, 678, 0, 84, 34, 0],
+  ['Duo folded, on its left', 678, 466, 0, 84, 34, 0],
+  ['Duo folded, on its right', 678, 466, 0, 0, 34, 84],
+  ['Duo open', 951, 669, 0, 84, 34, 0],
+  ['Duo open, upright', 669, 951, 82, 0, 34, 0],
+  ['iPhone on its side', 852, 393, 0, 59, 21, 59],
+]
+// The same with the keyboard up: what is left of the page's height.
+const KEYBOARD = [[466, 306, 84], [678, 168, 84]]
 const LOCALES = readdirSync(new URL('../public/locales/', import.meta.url), { withFileTypes: true })
   .filter(d => d.isDirectory()).map(d => d.name)
 
@@ -95,6 +108,11 @@ const reachable = (page, locator) => locator.evaluate(async el => {
   const r = el.getBoundingClientRect()
   const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
   return r.top >= 0 && r.bottom <= innerHeight + 1 && el.contains(hit)
+})
+/** Seen where it is, from its top edge to its bottom one, with nothing over it. */
+const uncovered = locator => locator.evaluate(el => {
+  const r = el.getBoundingClientRect()
+  return [r.top + 4, r.bottom - 4].every(y => el.contains(document.elementFromPoint(r.left + r.width / 2, y)))
 })
 const inside = (page, locator) => locator.evaluate(el => {
   const r = el.getBoundingClientRect()
@@ -178,6 +196,115 @@ async function underTheStatusBar() {
   await context.close()
 }
 
+const setInsets = async (page, [top, right, bottom, left]) => {
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, right, rightMax: right, bottom, bottomMax: bottom, left, leftMax: left } })
+  await page.evaluate(() => document.documentElement.classList.add('native'))
+  await settle(page)
+}
+/** What can be pressed on the screen but lies outside the safe area. */
+const underTheEdges = (page, root, [top, right, bottom, left]) => page.evaluate(([sel, t, r, b, l]) =>
+  [...document.querySelectorAll(sel)].flatMap(e => [...e.querySelectorAll('button, input, select, textarea, a')])
+    .filter(e => e.offsetWidth > 0 && getComputedStyle(e).pointerEvents !== 'none')
+    .map(e => [e.getAttribute('aria-label') || e.textContent.trim() || e.tagName, e.getBoundingClientRect()])
+    .filter(([, q]) => q.top < t - 1 || q.left < l - 1 || q.right > innerWidth - r + 1 || q.bottom > innerHeight - b + 1)
+    .map(([name]) => name), [root, top, right, bottom, left])
+
+async function sideStrip([name, w, h, ...insets]) {
+  const { context, page } = await open(w, h)
+  await setInsets(page, insets)
+  const clear = async (root, what, edges = insets) => {
+    const under = await underTheEdges(page, root, edges)
+    check(under.length === 0, `${name}: ${what} clear of the edges${under.length ? ` (not: ${under.join(', ')})` : ''}`)
+  }
+  await clear('header', 'the header is')
+  // The home indicator's height is the floating buttons' to share.
+  await clear('[data-fabs]', 'the floating buttons are', [insets[0], insets[1], 0, insets[3]])
+  for (const lng of LOCALES) {
+    await context.addInitScript(l => localStorage.setItem('i18nextLng', l), lng)
+    await page.reload()
+    await page.locator('[data-cat-tab-id]').first().waitFor({ state: 'attached' })
+    const m = await page.evaluate(() => {
+      document.documentElement.classList.add('native')
+      const header = document.querySelector('header')
+      const [a, b] = [header.children[0], header.children[1]].map(e => e.getBoundingClientRect())
+      const kids = [...header.children[0].children].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect().right)
+      return { gap: b.left - Math.max(a.right, ...kids), over: document.documentElement.scrollWidth - innerWidth }
+    })
+    if (m.gap < 0 || m.over > 0) check(false, `${name} ${lng}: the header's halves meet (gap ${Math.round(m.gap)}px, over ${m.over}px)`)
+  }
+  await page.evaluate(() => dispatchEvent(new Event('lg:new-chore')))
+  await page.locator('[data-chore-form]').waitFor()
+  await clear('[data-chore-form-ends]', "Add chore's buttons are")
+  await page.keyboard.press('Escape')
+  await page.locator('[data-chore-form]').waitFor({ state: 'detached' })
+  await openLog(page)
+  await page.locator('[data-date-trigger]').click()
+  await page.locator('[data-date-today]').click()
+  await page.locator('[data-time-trigger]').click()
+  await clear('[data-clock-picker]', 'the clock is')
+  await page.keyboard.press('Escape')
+  await page.locator('[data-clock-picker]').waitFor({ state: 'detached' })
+  await page.keyboard.press('Escape')
+  await page.locator('[data-log-sheet]').waitFor({ state: 'detached' })
+  await page.evaluate(() => dispatchEvent(new Event('lg:open-search')))
+  await page.locator('[data-search-panel] input').fill('a')
+  // Its results scroll inside it, so the panel is what has to fit.
+  check(await page.locator('[data-search-panel]').evaluate((e, [t, r, b, l]) => {
+    const q = e.getBoundingClientRect()
+    return q.top >= t && q.left >= l && q.right <= innerWidth - r && q.bottom <= innerHeight - b
+  }, insets), `${name}: search is clear of the edges`)
+  await page.keyboard.press('Escape')
+  await context.close()
+}
+
+async function aboveTheKeys() {
+  const { context, page } = await open(466, 678)
+  await setInsets(page, [0, 84, 34, 0])
+  await page.evaluate(() => dispatchEvent(new Event('lg:new-chore')))
+  await page.locator('[data-chore-form]').waitFor()
+  for (const [w, h, right] of KEYBOARD) {
+    await page.setViewportSize({ width: w, height: h })
+    await setInsets(page, [0, right, 0, 0])
+    const under = await underTheEdges(page, '[data-chore-form-ends]', [0, right, 0, 0])
+    check(under.length === 0, `keyboard up at ${w}x${h}: Add chore's buttons show${under.length ? ` (not: ${under.join(', ')})` : ''}`)
+    const field = page.locator('[data-chore-form] input').first()
+    await field.focus()
+    check(await reachable(page, field), `keyboard up at ${w}x${h}: and so does the field`)
+  }
+  // An iPhone on its side: too little for the buttons to stay pinned.
+  await page.setViewportSize({ width: 852, height: 114 })
+  await setInsets(page, [0, 59, 0, 59])
+  await page.keyboard.press('Escape')
+  await page.locator('[data-chore-form]').waitFor({ state: 'detached' })
+  // Its first field has the focus from the start, whether the keyboard comes up
+  // for it or was up already.
+  for (const [from, how] of [[393, 'before the keyboard'], [114, 'with the keyboard up']]) {
+    await page.setViewportSize({ width: 852, height: from })
+    await page.evaluate(() => dispatchEvent(new Event('lg:new-chore')))
+    const first = page.locator('[data-chore-form] input').first()
+    await first.waitFor()
+    await page.setViewportSize({ width: 852, height: 114 })
+    await settle(page)
+    check(await uncovered(first), `852x114, opened ${how}: Add chore's first field shows`)
+    if (from === 393) {
+      await page.keyboard.press('Escape')
+      await page.locator('[data-chore-form]').waitFor({ state: 'detached' })
+    }
+  }
+  const all = page.locator('[data-chore-form] input, [data-chore-form] textarea, [data-chore-form-ends] button')
+  const lost = []
+  for (const el of await all.all()) if (!await reachable(page, el)) lost.push(await el.evaluate(e => e.placeholder || e.textContent || e.tagName))
+  check(await all.count() > 4 && lost.length === 0, `keyboard up at 852x114: every field and button can be reached${lost.length ? ` (not: ${lost.join(', ')})` : ''}`)
+  const field = page.locator('[data-chore-form] input[type=number]').first()
+  await page.setViewportSize({ width: 852, height: 393 })
+  await field.focus()
+  await page.setViewportSize({ width: 852, height: 114 })
+  await settle(page)
+  check(await uncovered(field), 'keyboard coming up at 852x114: the field being typed in shows')
+  await context.close()
+}
+
 async function duoOuter([w, h]) {
   const { context, page } = await open(w, h)
   await makeOverdue(page)
@@ -251,7 +378,7 @@ async function fold() {
 try {
   // The first load compiles the app; the rest then run side by side.
   await headerInEveryLanguage()
-  await Promise.all([...SHORT.map(shortScreen), duoOuter(DUO_OUTER), fold(), underTheStatusBar()])
+  await Promise.all([...SHORT.map(shortScreen), duoOuter(DUO_OUTER), fold(), underTheStatusBar(), ...SIDE_STRIP.map(sideStrip), aboveTheKeys()])
 } catch (e) {
   check(false, `stopped: ${e.message}`)
 } finally {

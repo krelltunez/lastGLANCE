@@ -112,14 +112,14 @@ export function SettingsPanel(props: Props) {
 
   return createPortal(
     <div
-      className="fixed inset-0 z-60 flex sm:items-center justify-center sm:p-4 bg-black/40 dark:bg-black/60 backdrop-blur-sm"
+      className="fixed inset-0 z-60 flex sm:items-center justify-center sm:pt-[env(safe-area-inset-top)] sm:pb-[env(safe-area-inset-bottom)] sm:pl-[max(1rem,env(safe-area-inset-left))] sm:pr-[max(1rem,env(safe-area-inset-right))] bg-black/40 dark:bg-black/60 backdrop-blur-sm"
       onClick={e => { if (e.target === e.currentTarget) onClose() }}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="settings-title"
-        className="w-full h-full sm:h-auto sm:max-w-lg sm:max-h-dialog bg-white dark:bg-slate-800 sm:rounded-2xl shadow-2xl sm:border border-slate-200 dark:border-slate-700/50 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:pt-0 sm:pb-0"
+        className="w-full h-full sm:h-auto sm:max-w-lg sm:max-h-dialog bg-white dark:bg-slate-800 sm:rounded-2xl shadow-2xl sm:border border-slate-200 dark:border-slate-700/50 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] sm:p-0"
       >
         {/* Header */}
         <div className="flex items-center gap-3 px-6 pt-5 pb-4 short:pt-3 short:pb-2 border-b border-slate-100 dark:border-slate-700/40">

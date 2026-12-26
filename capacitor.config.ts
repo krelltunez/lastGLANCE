@@ -1,4 +1,5 @@
 import type { CapacitorConfig } from '@capacitor/cli'
+import { KeyboardResize } from '@capacitor/keyboard'
 
 const config: CapacitorConfig = {
   // Android uses this as the applicationId. The iOS bundle identifier is set
@@ -9,6 +10,17 @@ const config: CapacitorConfig = {
   // native projects' web assets.
   webDir: 'dist',
   android: {
+    // Every plugin but the keyboard's, which is for iOS (see below). Here
+    // index.html's interactive-widget=resizes-content already does its work,
+    // and it would put a listener of its own on the window's insets. A new
+    // plugin has to be added to this list to reach Android.
+    includePlugins: [
+      '@capacitor/app',
+      '@capacitor/filesystem',
+      '@capacitor/local-notifications',
+      '@capacitor/share',
+      '@capacitor/status-bar',
+    ],
     // WebView remote debugging (chrome://inspect). OFF by default so shipped
     // builds are not inspectable — an inspectable production WebView would let
     // anyone with a USB cable read localStorage (sync credentials, passphrase
@@ -43,6 +55,10 @@ const config: CapacitorConfig = {
       style: 'DARK',
       overlaysWebView: true,
     },
+    // iOS only. The plugin is here to stop WebKit panning the page for the
+    // keyboard. The WebView is made shorter by the app itself, in
+    // ios/App/App/BridgeViewController.swift, so not by the plugin as well.
+    Keyboard: { resize: KeyboardResize.None },
     // Notification status-bar icon + accent. smallIcon points at the monochrome
     // contribution-grid drawable (res/drawable/ic_stat_notify); without it the
     // plugin falls back to a generic info glyph. iconColor tints the icon/accent

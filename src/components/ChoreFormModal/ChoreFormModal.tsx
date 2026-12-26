@@ -173,8 +173,8 @@ export function ChoreFormModal({ category, allCategories, chore, initialName, on
             it exceeds a phone screen on its own), and as a bottom sheet its
             overflow ran off the TOP of the screen with nothing to scroll. On
             Android the on-screen keyboard makes even the short form overflow. */}
-        <div className="w-full sm:max-w-md max-h-sheet flex flex-col bg-white dark:bg-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/50">
-          <div className="shrink-0 flex items-center justify-between px-6 pt-6 pb-3 short:pt-3 short:pb-2">
+        <div data-chore-form className="w-full sm:max-w-md max-h-sheet flex flex-col bg-white dark:bg-slate-800 rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700/50">
+          <div data-chore-form-ends className="shrink-0 flex items-center justify-between px-6 pt-6 pb-3 short:pt-3 short:pb-2">
             <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">
               {isEdit ? t('choreForm.editChore') : t('choreForm.addChore', { category: category.name })}
             </h2>
@@ -441,7 +441,7 @@ export function ChoreFormModal({ category, allCategories, chore, initialName, on
           {/* Errors live with the actions rather than in the scrolling body, so
               a validation message cannot appear somewhere the user is not
               looking after they have scrolled down to press Save. */}
-          <div className="shrink-0 px-6 pt-4 pb-6 short:pt-2.5 short:pb-3 border-t border-slate-100 dark:border-slate-700/40 space-y-2">
+          <div data-chore-form-ends className="shrink-0 px-6 pt-4 pb-6 short:pt-2.5 short:pb-3 border-t border-slate-100 dark:border-slate-700/40 space-y-2">
             {error && <p className="text-xs text-red-500">{error}</p>}
             <div className="flex gap-3">
               <button

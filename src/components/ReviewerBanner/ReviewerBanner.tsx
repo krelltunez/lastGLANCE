@@ -21,7 +21,7 @@ export function ReviewerBanner({ onExit }: Props) {
   return (
     <div
       role="status"
-      className="fixed top-0 inset-x-0 z-[90] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 pb-2 text-xs bg-amber-100 text-amber-900 border-b border-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-500/30"
+      className="fixed top-0 inset-x-0 z-[90] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-2 text-xs bg-amber-100 text-amber-900 border-b border-amber-300 dark:bg-amber-500/15 dark:text-amber-200 dark:border-amber-500/30"
       style={{ paddingTop: 'max(0.5rem, env(safe-area-inset-top))' }}
     >
       <span className="flex items-center gap-1.5 font-medium">

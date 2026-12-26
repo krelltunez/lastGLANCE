@@ -29,13 +29,14 @@
      viewport a tenth of the height is a row of content, so it takes all but a
      sliver, less the bars it must stay clear of. */
   :root {
-    --sheet-max: 90svh;
-    --dialog-max: 85svh;
+    --safe-height: calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 0.75rem);
+    --sheet-max: min(90svh, var(--safe-height));
+    --dialog-max: min(85svh, var(--safe-height));
   }
   @media (max-height: 500px) {
     :root {
-      --sheet-max: calc(100svh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 0.75rem);
-      --dialog-max: var(--sheet-max);
+      --sheet-max: var(--safe-height);
+      --dialog-max: var(--safe-height);
     }
   }
 
@@ -64,9 +65,7 @@
   }
 }
 
-/* Top inset that clears the status bar in portrait. In landscape the status
-   bar is hidden (see initFullScreenInLandscape), so trim the floor down while
-   still honoring any display cutout via the safe-area inset. */
+/* Top inset that clears the status bar. */
 .app-safe-top {
   /* inset + a small gap so the header isn't flush against the status bar; the
      1.5rem floor applies on the web/PWA where there's no inset. */
@@ -84,33 +83,34 @@
 html.native .app-safe-top {
   padding-top: max(0.5rem, calc(env(safe-area-inset-top) + 0.375rem));
 }
-/* Only trim the floor on native, where the status bar is actually hidden in
-   landscape. On the desktop browser/PWA a wide window is "landscape" too, so
-   without this guard the header would lose its top padding when widened. */
-@media (orientation: landscape) {
-  html.native .app-safe-top {
-    padding-top: max(0.5rem, env(safe-area-inset-top));
-  }
+
+/* The page keeps clear of what is at the screen's sides: a notch or a camera
+   hole in landscape, and the iPhone Duo's strip of camera, clock and signal,
+   which is on the right even when the phone is upright. */
+.app-safe-x {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
-/* Modal overlays cover the full screen; on mobile the panel is a bottom sheet
-   anchored to the bottom edge (items-end), where Android's transparent gesture
-   nav draws over its actions (issue #179). Pad the overlay's bottom by the
-   safe-area inset so the sheet is lifted clear of the nav bar — the overlay's
-   own backdrop still fills the screen behind the bar. Mobile only: at >=sm
-   (640px) the modal re-centers as a floating dialog and no longer touches the
-   edge, so the inset isn't needed there. */
-@media (max-width: 639.98px) {
-  .app-safe-bottom {
-    padding-bottom: env(safe-area-inset-bottom);
-  }
+/* Modal overlays cover the full screen, and their panel, a bottom sheet or a
+   centered dialog, stays inside the safe area on every side: Android's
+   transparent gesture nav draws over a sheet's actions (issue #179), and a
+   strip at the side hides a close button. The overlay's own backdrop still
+   fills the screen behind the bars. */
+.app-safe-bottom {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 
-/* A dialog that fills a short viewport reaches the bars even when centered. */
-@media (max-height: 500px) {
-  .app-safe-bottom {
-    padding-top: env(safe-area-inset-top);
-    padding-bottom: env(safe-area-inset-bottom);
+/* A phone on its side with its keyboard up leaves as little as 114px, less than
+   a sheet's title and buttons take between them: pinned, they left the field
+   being typed in no height at all. There the sheet scrolls as one instead. */
+@media (max-height: 160px) {
+  .max-h-sheet.flex-col {
+    overflow-y: auto;
+  }
+  .max-h-sheet.flex-col > * {
+    flex: none;
+    overflow: visible;
   }
 }
 

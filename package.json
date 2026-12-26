@@ -46,6 +46,7 @@
     "@capacitor/core": "^8.5.3",
     "@capacitor/filesystem": "^8.1.2",
     "@capacitor/ios": "^8.5.3",
+    "@capacitor/keyboard": "^8.0.7",
     "@capacitor/local-notifications": "^8.2.0",
     "@capacitor/share": "^8.0.1",
     "@capacitor/status-bar": "^8.0.2",
