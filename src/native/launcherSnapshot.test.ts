@@ -54,8 +54,8 @@ describe('buildLauncherSnapshot', () => {
     expect(snap.today).toBe('2026-10-19')
     expect(snap.timezone).toBe('America/Denver')
     expect(snap.chores).toEqual([
-      { id: 'chore-1', name: 'Vacuum', category: 'Kitchen', categoryId: 'cat-1', targetCadenceDays: 7, lastDoneAt: '2026-10-15T12:00:00.000Z', elapsedDays: 4.1, icon: null, updatedAt: '2026-10-02T00:00:00.000Z', clientId: null, pinned: false, seasonalStart: null, seasonalEnd: null, plannedAt: null, snoozedUntil: null },
-      { id: 'chore-2', name: 'Mow', category: 'Garden', categoryId: 'cat-2', targetCadenceDays: null, lastDoneAt: null, elapsedDays: null, icon: 'scissors', updatedAt: '2026-10-02T00:00:00.000Z', clientId: null, pinned: false, seasonalStart: null, seasonalEnd: null, plannedAt: null, snoozedUntil: null },
+      { id: 'chore-1', name: 'Vacuum', category: 'Kitchen', categoryId: 'cat-1', targetCadenceDays: 7, lastDoneAt: '2026-10-15T12:00:00.000Z', elapsedDays: 4.1, icon: null, updatedAt: '2026-10-02T00:00:00.000Z', clientId: null, pinned: false, seasonalStart: null, seasonalEnd: null, plannedAt: null, plannedSetAt: null, snoozedUntil: null, snoozedAt: null },
+      { id: 'chore-2', name: 'Mow', category: 'Garden', categoryId: 'cat-2', targetCadenceDays: null, lastDoneAt: null, elapsedDays: null, icon: 'scissors', updatedAt: '2026-10-02T00:00:00.000Z', clientId: null, pinned: false, seasonalStart: null, seasonalEnd: null, plannedAt: null, plannedSetAt: null, snoozedUntil: null, snoozedAt: null },
     ])
   })
 
@@ -77,6 +77,18 @@ describe('buildLauncherSnapshot', () => {
       ],
     }))
     expect(Object.fromEntries(snap.chores.map(c => [c.name, c.pinned]))).toEqual({ Vacuum: true, Rake: true, Dust: false })
+  })
+
+  it('carries a plan or a snooze with when it was set, until the chore is done', () => {
+    const planned = { target_cadence_days: null, last_completed_at: null, elapsed_days: null, planned_at: '2026-12-01', planned_set_at: '2026-10-18T12:00:00.000Z' }
+    const snoozed = { snoozed_until: '2026-12-02T12:00:00.000Z', snoozed_at: '2026-10-18T12:00:00.000Z' }
+    const snap = buildLauncherSnapshot(input({ chores: [
+      chore(1, 'Mow', 1, planned), chore(2, 'Vacuum', 1, snoozed),
+      chore(3, 'Done since', 1, { ...planned, last_completed_at: '2026-10-19T00:00:00.000Z', elapsed_days: 0 }),
+    ] }))
+    expect(snap.chores[0]).toMatchObject({ plannedAt: '2026-12-01', plannedSetAt: '2026-10-18T12:00:00.000Z', snoozedUntil: null, snoozedAt: null })
+    expect(snap.chores[1]).toMatchObject({ plannedAt: null, plannedSetAt: null, snoozedUntil: '2026-12-02T12:00:00.000Z', snoozedAt: '2026-10-18T12:00:00.000Z' })
+    expect(snap.chores[2]).toMatchObject({ plannedAt: null, plannedSetAt: null })
   })
 
   it('leaves out a chore that is out of season, as the app does, and says when the others\' seasons run', () => {
