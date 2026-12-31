@@ -45,9 +45,13 @@ export interface LauncherChore {
   // The one-time due date of a chore without a cadence ("YYYY-MM-DD" for all
   // day, or an ISO instant), and when a cadence chore's snooze ends (its due
   // date until then). Null when not set or no longer in force. An older
-  // launcher ignores both, and shows the cadence alone.
+  // launcher ignores both, and shows the cadence alone. The moment each was
+  // set is where its status starts from (dueWindow in choreDue.ts), so the
+  // launcher shows the app's colour and calls it due soon when the app does.
   plannedAt: string | null
+  plannedSetAt: string | null
   snoozedUntil: string | null
+  snoozedAt: string | null
 }
 
 export interface LauncherPersonDate {
@@ -151,7 +155,9 @@ export function buildLauncherSnapshot(input: LauncherSnapshotInput): LauncherSna
       seasonalStart: ch.seasonal_start && ch.seasonal_end ? ch.seasonal_start : null,
       seasonalEnd: ch.seasonal_start && ch.seasonal_end ? ch.seasonal_end : null,
       plannedAt: activePlan(ch),
+      plannedSetAt: activePlan(ch) ? ch.planned_set_at ?? null : null,
       snoozedUntil: activeSnooze(ch),
+      snoozedAt: activeSnooze(ch) ? ch.snoozed_at ?? null : null,
     })
   }
 

@@ -23,7 +23,7 @@ widget snapshot and its hook are untouched. Shape:
 { version: 1, updatedAt, timezone, today,
   chores: [{ id, name, category, categoryId, targetCadenceDays, lastDoneAt, elapsedDays,
              icon, updatedAt, clientId, pinned, seasonalStart, seasonalEnd,
-             plannedAt, snoozedUntil }],
+             plannedAt, plannedSetAt, snoozedUntil, snoozedAt }],
   people: [{ id, name, nickname, circle, circleId, targetCadenceDays, lastInteractionAt,
              lastChannel, unreturned, snoozedUntil,
              dates: [{ id, kind, label, month, day, year }], updatedAt }],
@@ -47,7 +47,9 @@ into season appears with the next snapshot.
 
 **Planned dates and snoozes.** `plannedAt` is the one-time due date of a chore
 without a cadence, "YYYY-MM-DD" for all day or an ISO time. `snoozedUntil` is
-when a snoozed chore comes due, in place of `lastDoneAt` plus the cadence. Each
+when a snoozed chore comes due, in place of `lastDoneAt` plus the cadence.
+`plannedSetAt` and `snoozedAt` are when each was set: its status runs from there
+to the due date (`src/utils/choreDue.ts`). Each
 is null when not set and once it no longer holds (the chore was done since), so
 a launcher can use them as they come. A launcher that does not read them shows
 the cadence alone: a snoozed chore still reads as due there, and a planned one
