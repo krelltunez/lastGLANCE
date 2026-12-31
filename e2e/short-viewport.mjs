@@ -64,9 +64,9 @@ async function open(width, height, locale = 'en') {
   return { context, page }
 }
 
-/** Every chore long overdue and announced, with a year of history behind it. */
-async function makeOverdue(page) {
-  await page.evaluate(async () => {
+/** Every chore long overdue and announced, with a year of history behind it; or, with no cadence, just the history. */
+async function makeOverdue(page, cadence = 2) {
+  await page.evaluate(async cadence => {
     const db = await new Promise((res, rej) => {
       const r = indexedDB.open('lastglance'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error)
     })
@@ -74,7 +74,7 @@ async function makeOverdue(page) {
     const store = tx.objectStore('chores')
     store.getAll().onsuccess = e => {
       for (const c of e.target.result) {
-        store.put({ ...c, notify_when_overdue: true, target_cadence_days: 2, seasonal_start: null, seasonal_end: null })
+        store.put({ ...c, notify_when_overdue: true, target_cadence_days: cadence, seasonal_start: null, seasonal_end: null })
       }
       const events = tx.objectStore('completionEvents')
       events.clear()
@@ -86,9 +86,9 @@ async function makeOverdue(page) {
     }
     await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error) })
     db.close()
-  })
+  }, cadence)
   await page.reload()
-  await page.locator('[data-toast]').last().waitFor()
+  await page.locator(cadence ? '[data-toast]' : '[data-chore-row]:visible').last().waitFor()
   await settle(page)
 }
 
@@ -142,8 +142,22 @@ async function shortScreen([w, h]) {
   check(await inside(page, page.locator('[data-clock-picker]')), `${at}: the clock fits`)
   await page.keyboard.press('Escape')
   await page.locator('[data-clock-picker]').waitFor({ state: 'detached' })
+  await page.locator('[data-snooze-open]').click()
+  check(await reachable(page, page.locator('[data-snooze-custom]')), `${at}: the snooze can be reached`)
+  await page.locator('[data-snooze-days="3"]').click()
+  check(await reachable(page, page.locator('[data-due-status]:visible button')), `${at}: a snoozed chore says so, and can be un-snoozed`)
   await page.keyboard.press('Escape')
   await page.locator('[data-log-sheet]').waitFor({ state: 'detached' })
+
+  await makeOverdue(page, null)
+  await openLog(page)
+  await page.locator('[data-plan-open]').click()
+  check(await reachable(page, page.locator('[data-plan-save]')), `${at}: a planned date can be saved with its calendar open`)
+  await page.locator('[data-plan-save]').click()
+  check(await reachable(page, page.locator('[data-due-status]:visible button')), `${at}: a planned chore says so, and can be cleared`)
+  await page.keyboard.press('Escape')
+  await page.locator('[data-log-sheet]').waitFor({ state: 'detached' })
+  await page.waitForTimeout(500)
 
   await page.evaluate(() => dispatchEvent(new Event('lg:open-search')))
   await page.locator('[data-search-panel] input').fill('a')

@@ -181,7 +181,8 @@
     "noTimeHint": "未设置时间，将使用中午 12:00",
     "setTime": "设定时间",
     "cancel": "取消",
-    "ok": "确定"
+    "ok": "确定",
+    "allDayHint": "未设置时间，按全天计算"
   },
   "elapsed": {
     "never": "从未",
@@ -394,7 +395,17 @@
     "delete": "删除",
     "viaDayglance": "通过 dayGLANCE",
     "pin": "置顶",
-    "unpin": "取消置顶"
+    "unpin": "取消置顶",
+    "planLabel": "计划日期",
+    "planChange": "更改计划日期",
+    "planSave": "设定日期",
+    "plannedFor": "计划于 {{date}}",
+    "planClear": "清除",
+    "snoozedUntil": "已推迟至 {{date}}",
+    "unsnooze": "取消推迟",
+    "snoozeHint": "从今天或到期日（以较晚者为准）起推迟到期时间。",
+    "snoozeCustom": "其他天数",
+    "snoozeApply": "推迟"
   },
   "notifications": {
     "itsBeenDays_one": "已过去 {{count}} 天",

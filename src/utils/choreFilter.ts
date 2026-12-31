@@ -1,7 +1,7 @@
 import type { CategoryWithChores } from '@/hooks/useChores'
 import type { ChoreWithLastCompletion } from '@/types'
 import type { UserFilter } from '@/multiuser/settings'
-import { needsAttention } from './cadence'
+import { choreNeedsAttention } from './choreDue'
 
 // "Owned by me" = unassigned (shared with everyone) or explicitly assigned to me.
 export function ownedByMe(assigned: string[], meId: string): boolean {
@@ -32,7 +32,7 @@ export function filterCategoryData(
 
   const choreVisible = (c: ChoreWithLastCompletion) => {
     if (mineActive && !ownedByMe(c.assigned_user_sync_ids, meId!)) return false
-    if (attentionOnly && !needsAttention(c.target_cadence_days, c.elapsed_days)) return false
+    if (attentionOnly && !choreNeedsAttention(c)) return false
     return true
   }
 

@@ -169,6 +169,8 @@ by the App Store. Releasing is described in
 - **Journal**: every completion across all chores, grouped by day, with date ranges and CSV export
 - **Backdate entry**: log completions in the past to bootstrap history from day one
 - **Reminders**: notifications when a chore is overdue (opt-in per chore)
+- **Planned dates**: give a chore without a cadence a one-time due date, with or without a time
+- **Not now**: put off the due date of a chore with a cadence by 3, 7 or 14 days, or any number you type
 - **Seasonal chores**: hide chores outside their active date range each year
 - **Household**: share chores with the people you live with, assign them, and see "Mine" at a glance
 

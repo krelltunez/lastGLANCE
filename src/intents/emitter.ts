@@ -9,6 +9,7 @@ import { outbox, type OutboxIntent, type TransportName } from './outbox'
 import { flushIntents } from './flushIntents'
 import { recordSent } from './sentToDayglance'
 import { negotiateCreateFields } from './capabilities'
+import { activePlan, isAllDay } from '@/utils/choreDue'
 
 // Builds the RAW intent (action + payload + emit metadata) for a chore and
 // stamps a STABLE event_id NOW, at emit time. That id is both the outbox entry
@@ -21,11 +22,16 @@ export function buildCreateIntent(chore: ChoreWithLastCompletion): OutboxIntent 
   return buildCreateIntentFor(autoScheduleFields(chore))
 }
 
-// The auto-schedule send: today, all day, with the chore's own length.
+// The app's own send: at the chore's planned date when it has one still ahead
+// (or today), else today, all day; with the chore's own length.
 function autoScheduleFields(chore: ChoreWithLastCompletion): CreateFields {
+  const today = dayjs().format('YYYY-MM-DD')
+  const plan = activePlan(chore)
+  const ahead = plan !== null && dayjs(plan).format('YYYY-MM-DD') >= today
+  const timed = ahead && !isAllDay(plan)
   return choreCreateFields(chore, {
-    due: dayjs().format('YYYY-MM-DD'),
-    allDay: true,
+    due: !ahead ? today : timed ? dayjs(plan).format() : plan,
+    allDay: !timed,
     ...(chore.duration_minutes != null && { duration: chore.duration_minutes }),
   })
 }

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { X, Pin } from 'lucide-react'
 import dayjs from 'dayjs'
-import type { ChoreWithLastCompletion, CompletionEvent } from '@/types'
+import type { Chore, ChoreWithLastCompletion, CompletionEvent } from '@/types'
 import { logCompletion, getCompletionHistory, deleteCompletion, updateCompletionNote, updateChore } from '@/db/queries'
 import { CompletionRow } from '@/components/CompletionRow/CompletionRow'
 import { formatDate, formatMonthShort, weekdayAtOffset } from '@/utils/datetime'
@@ -12,6 +12,7 @@ import { formatElapsed } from '@/utils/cadence'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
 import { onWidthChange } from '@/utils/viewport'
 import { DateTimePicker } from '@/components/DateTimePicker/DateTimePicker'
+import { DueControls, DueStatus } from './DueControls'
 import { useIntents } from '@/intents/IntentsContext'
 import { emitCreateIntent } from '@/intents/emitter'
 import { useTranslation } from 'react-i18next'
@@ -26,7 +27,10 @@ interface Props {
 
 type SendState = 'idle' | 'saving' | 'done' | 'error'
 
-export function LogModal({ chore, onClose, onLogged, onChanged }: Props) {
+export function LogModal({ chore: opened, onClose, onLogged, onChanged }: Props) {
+  // The planned date or snooze set in here, over the chore as it was opened.
+  const [due, setDue] = useState<Partial<Chore>>({})
+  const chore = { ...opened, ...due }
   const { t } = useTranslation()
   const { users, multiUserEnabled } = useUsersContext()
   const { isConfigured } = useIntents()
@@ -94,6 +98,13 @@ export function LogModal({ chore, onClose, onLogged, onChanged }: Props) {
     }
   }
 
+  async function handleDue(patch: Partial<Chore>) {
+    await updateChore(chore.id, patch)
+    setDue(d => ({ ...d, ...patch }))
+    // What a completion announces: the lists, reminders, toasts and widgets re-read.
+    window.dispatchEvent(new CustomEvent('lg:chore-logged'))
+  }
+
   async function handleSendToDayGlance() {
     if (sendState !== 'idle') return
     setSendState('saving')
@@ -116,6 +127,7 @@ export function LogModal({ chore, onClose, onLogged, onChanged }: Props) {
       <div>
         <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">{chore.name}</h2>
         <p className="text-sm text-slate-400 dark:text-slate-400 mt-0.5">{t('logModal.lastDone', { elapsed: elapsedText })}</p>
+        <DueStatus chore={chore} onSave={handleDue} />
       </div>
       <div className="flex items-center gap-3 shrink-0 mt-0.5">
         <button
@@ -206,6 +218,8 @@ export function LogModal({ chore, onClose, onLogged, onChanged }: Props) {
               {saving ? t('logModal.logging') : t('logModal.logDone')}
             </button>
           </div>
+
+          <DueControls chore={chore} onSave={handleDue} />
 
           {isConfigured && (
             <button

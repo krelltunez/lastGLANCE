@@ -13,6 +13,7 @@ import {
 } from './writeShared'
 import { loadMcpReadData } from './readData'
 import { handlePeopleWrite, PEOPLE_UNDO_KINDS, PEOPLE_WRITE_METHODS, undoPeopleOp, type PeopleUndoOp } from './peopleWriteModel'
+import { isAllDay, isPlannedAt, NO_PLAN, NO_SNOOZE, planPatch, SNOOZE_MAX_DAYS, snoozePatch } from '@/utils/choreDue'
 import { DURATION_MAX_MINUTES, isDurationMinutes } from '@/utils/choreDuration'
 import { sendChoreToDayglance } from './sendToDayglance'
 
@@ -37,12 +38,19 @@ import { sendChoreToDayglance } from './sendToDayglance'
 export type UndoOp = ChoreUndoOp | PeopleUndoOp
 
 export type ChoreUndoOp =
-  | { kind: 'remove_completion'; completionId: string; choreId: string }
+  // dueBefore: the planned date or snooze the completion ended.
+  | { kind: 'remove_completion'; completionId: string; choreId: string; dueBefore?: DueBefore }
   | { kind: 'restore_completion_note'; completionId: string; choreId: string; before: string | null }
   | { kind: 'remove_created_chore'; choreId: string }
   | { kind: 'restore_chore_fields'; choreId: string; before: Record<string, unknown>; orderBefore?: string[] }
   | { kind: 'remove_created_category'; categoryId: string }
   | { kind: 'restore_category_fields'; categoryId: string; before: Record<string, unknown>; liftedChildren?: string[]; orderBefore?: string[] }
+
+type DueBefore = Pick<Chore, 'planned_at' | 'planned_set_at' | 'snoozed_until' | 'snoozed_at'>
+const dueBeforeOf = (c: Chore): DueBefore => ({
+  planned_at: c.planned_at ?? null, planned_set_at: c.planned_set_at ?? null,
+  snoozed_until: c.snoozed_until ?? null, snoozed_at: c.snoozed_at ?? null,
+})
 
 export type UndoRecord = SharedUndoRecord<UndoOp>
 export type WriteResult = SharedWriteResult<UndoOp>
@@ -161,7 +169,10 @@ async function completeChore(p: Record<string, unknown>, ctx: WriteContext): Pro
   const event = await db.completionEvents.where('sync_id').equals(newId).first()
   return ok(
     { completion: { id: newId, completed_at: event?.completed_at ?? completedAt, note: event?.note ?? null }, chore: await choreResult(chore.sync_id) },
-    { summary: `Marked ${quote(chore.name)} done`, op: { kind: 'remove_completion', completionId: newId, choreId: chore.sync_id } },
+    { summary: `Marked ${quote(chore.name)} done`, op: {
+      kind: 'remove_completion', completionId: newId, choreId: chore.sync_id,
+      ...((chore.planned_at || chore.snoozed_until) && { dueBefore: dueBeforeOf(chore) }),
+    } },
   )
 }
 
@@ -230,10 +241,43 @@ async function choreFields(c: Chore): Promise<Record<string, unknown>> {
   }
 }
 
-const CHORE_FIELDS = ['name', 'category_id', 'cadence_days', 'duration_minutes', 'icon', 'details', 'pinned', 'notify_when_overdue', 'auto_schedule_to_dayglance', 'season', 'assignee_ids'] as const
+const CHORE_FIELDS = ['name', 'category_id', 'cadence_days', 'duration_minutes', 'icon', 'details', 'pinned', 'notify_when_overdue', 'auto_schedule_to_dayglance', 'season', 'assignee_ids', 'planned_for', 'snooze_days'] as const
+
+const lastDone = async (choreId: number): Promise<string | null> =>
+  (await db.completionEvents.where('chore_id').equals(choreId).toArray())
+    .reduce<string | null>((max, e) => (max === null || e.completed_at > max ? e.completed_at : max), null)
+
+/** The planned date and the snooze, as the log sheet sets them: one is for a chore without a cadence, the other for one with it. */
+async function duePatch(chore: Chore, f: Record<string, unknown>, cadence: number | null, now: Date): Promise<Partial<Chore>> {
+  const patch: Partial<Chore> = {}
+  if (has(f, 'planned_for')) {
+    const at = f.planned_for
+    if (at === null) Object.assign(patch, NO_PLAN)
+    else {
+      if (!isPlannedAt(at)) refuse('validation', 'planned_for must be a local date (YYYY-MM-DD, all day), an ISO 8601 time, or null to clear it.')
+      if (cadence) refuse('validation', 'planned_for is for a chore without a cadence; this one comes due by its cadence. Put it off with snooze_days.')
+      if (dayjs(at as string).isBefore(dayjs(now), 'day')) refuse('validation', 'planned_for cannot be a day in the past, as in the app.')
+      const value = isAllDay(at as string) ? at as string : dayjs(at as string).toISOString()
+      Object.assign(patch, planPatch(value, await lastDone(chore.id), now))
+    }
+  }
+  if (has(f, 'snooze_days')) {
+    const days = f.snooze_days
+    if (days === null) Object.assign(patch, NO_SNOOZE)
+    else {
+      if (typeof days !== 'number' || !Number.isInteger(days) || days < 1 || days > SNOOZE_MAX_DAYS) {
+        refuse('validation', `snooze_days must be a whole number of days, 1 to ${SNOOZE_MAX_DAYS}, or null to end a snooze.`)
+      }
+      const last = await lastDone(chore.id)
+      if (!cadence || !last) refuse('validation', 'snooze_days is for a chore with a cadence that has been done before: any other has no due date to put off.')
+      Object.assign(patch, snoozePatch({ ...chore, target_cadence_days: cadence, last_completed_at: last }, days as number, now))
+    }
+  }
+  return patch
+}
 
 /** Apply the tools' chore fields through updateChore, as the form saves them. */
-async function applyChoreFields(chore: Chore, f: Record<string, unknown>): Promise<void> {
+async function applyChoreFields(chore: Chore, f: Record<string, unknown>, now: Date): Promise<void> {
   const patch: Partial<Chore> & { icon?: string } = {}
   if (has(f, 'name')) patch.name = checkName(f.name)
   if (has(f, 'category_id')) patch.category_id = (await categoryBySync(f.category_id)).id
@@ -246,6 +290,10 @@ async function applyChoreFields(chore: Chore, f: Record<string, unknown>): Promi
   if (has(f, 'auto_schedule_to_dayglance')) patch.auto_schedule_to_dayglance = bool(f.auto_schedule_to_dayglance, 'auto_schedule_to_dayglance')
   if (has(f, 'season')) Object.assign(patch, checkSeason(f.season))
   if (has(f, 'assignee_ids')) patch.assigned_user_sync_ids = await checkUsers(f.assignee_ids)
+  const cadence = has(f, 'cadence_days') ? patch.target_cadence_days ?? null : chore.target_cadence_days
+  Object.assign(patch, await duePatch(chore, f, cadence, now))
+  // From an undo only: the planned date and snooze exactly as they were.
+  if (has(f, 'due_before')) Object.assign(patch, f.due_before)
   await updateChore(chore.id, patch)
 }
 
@@ -256,9 +304,12 @@ async function updateChoreWrite(p: Record<string, unknown>, ctx: WriteContext): 
   const position = p.position !== undefined ? checkPosition(p.position) : undefined
   if (touched.length === 0 && position === undefined) return fail('validation', 'Name at least one field to change, or a position.')
   const all = await choreFields(chore)
-  const before = Object.fromEntries(touched.map(k => [k, all[k]]))
+  const isDue = (k: string) => k === 'planned_for' || k === 'snooze_days'
+  const before = Object.fromEntries(touched.filter(k => !isDue(k)).map(k => [k, all[k]]))
+  // A changed cadence can end either one too.
+  if (touched.some(k => isDue(k) || k === 'cadence_days')) before.due_before = dueBeforeOf(chore)
   const orderBefore = position !== undefined || has(fields, 'category_id') ? (await sortedChores(chore.category_id)).map(c => c.sync_id) : undefined
-  await applyChoreFields(chore, fields)
+  await applyChoreFields(chore, fields, ctx.now())
   if (position !== undefined) {
     const now = (await db.chores.get(chore.id))!
     await reorderChores(placed(await sortedChores(now.category_id), chore.id, position))
@@ -368,6 +419,9 @@ async function undoOne(anyOp: UndoOp, ctx: WriteContext): Promise<string | null>
       const e = await db.completionEvents.where('sync_id').equals(op.completionId).first()
       if (!e) return 'the completion is already gone'
       await deleteCompletion(e.id)
+      // The completion ended a planned date or a snooze: put it back, unless one was set since.
+      const c = op.dueBefore ? await db.chores.where('sync_id').equals(op.choreId).first() : undefined
+      if (c && !c.planned_at && !c.snoozed_until) await updateChore(c.id, op.dueBefore!)
       return null
     }
     case 'restore_completion_note': {
@@ -389,7 +443,7 @@ async function undoOne(anyOp: UndoOp, ctx: WriteContext): Promise<string | null>
       if (has(op.before, 'category_id') && op.before.category_id && !(await db.categories.where('sync_id').equals(String(op.before.category_id)).first())) {
         return 'its old category is gone'
       }
-      await applyChoreFields(c, op.before)
+      await applyChoreFields(c, op.before, new Date())
       if (op.orderBefore) {
         const now = (await db.chores.get(c.id))!
         await restoreOrder(await sortedChores(now.category_id), op.orderBefore, reorderChores)

@@ -90,14 +90,17 @@ No arguments. What needs doing today:
 | `state` | Optional. `overdue`, `soon`, `due` (overdue or soon), `fresh`, `none`, `all` (default). |
 | `assigned_to` | Optional. A user id (assigned on the chore or its own category), `unassigned`, or `me` (the app's Mine view: unassigned or mine; needs multi-user mode with Me set). |
 | `query` | Optional. Words matched in the name and category path, accents and case ignored. |
-| `due_after`, `due_before` | Optional local dates, `YYYY-MM-DD`, both included: only chores whose `next_due` falls in the window ("what comes due by Sunday"). With either, a chore with no `next_due` (no cadence, or never done) or out of season is left out. |
+| `due_after`, `due_before` | Optional local dates, `YYYY-MM-DD`, both included: only chores whose `next_due` falls in the window ("what comes due by Sunday"). With either, a chore with no `next_due` (no cadence or planned date, or never done) or out of season is left out. |
 | `sort` | Optional. `next_due`: soonest due first, so overdue chores (due in the past) lead; chores without one last. |
 | `limit`, `cursor` | Pagination. |
 
 Each item is a chore summary: `id`, `name`, `icon`, `category_id`,
 `category_path`, `state`, `ratio`, `cadence_days`, `duration_minutes` (how long
 it takes, or null), `last_completed_at`, `elapsed_days`, `next_due`, `pinned`,
-`in_season`, `assignee_ids`. With a state
+`in_season`, `assignee_ids`, `planned_for` (a chore without a cadence: its
+one-time due date, a local date or a time) and `snoozed_until` (when a snoozed
+chore comes due), each null when not set. While one holds, `state`, `ratio` and
+`next_due` follow it in place of the cadence. With a state
 filter the list is most overdue first, otherwise by category path then name;
 `sort: "next_due"` overrides both.
 
@@ -222,10 +225,12 @@ is the audit of the forms, and the write tools follow it.
 | Chore | `icon` | Chore form | create, update | A Lucide name the app knows, or null; on create, the category's icon by default |
 | Chore | `details` | Chore form | create, update | At most 2000 characters, or null |
 | Chore | `pinned` | Chore form, the log sheet's pin | create, update | |
-| Chore | `notify_when_overdue` | Chore form | create, update | Meaningful with a cadence |
+| Chore | `notify_when_overdue` | Chore form | create, update | Meaningful with a cadence or a planned date |
 | Chore | `auto_schedule_to_dayglance` | Chore form | create, update | Meaningful with a cadence and the dayGLANCE integration |
 | Chore | `season` | Chore form | create, update | `MM-DD` start and end, real days, or null |
 | Chore | `assignee_ids` | Chore form (multi-user) | create, update | Known users; on create, the category's by default |
+| Chore | `planned_for` | Log sheet, Plan a date | update | Without a cadence only: a local date or a time, today or later, or null; ends when the chore is done or given a cadence |
+| Chore | `snooze_days` | Log sheet, Not now | update | With a cadence and done before only: 1 to 365 days from today or the due date, whichever is later, or null; ends when the chore is done |
 | Chore | `position` | Drag within a category | create, update | Among the category's chores, 0 first |
 | Completion | (a new one) | Log sheet, quick log | `lastglance_complete_chore` | By this device's Me; now, or backdated, never in the future |
 | Completion | `note` | Completion row | `lastglance_update_completion` | The only field of a completion the app edits |

@@ -54,8 +54,8 @@ describe('buildLauncherSnapshot', () => {
     expect(snap.today).toBe('2026-10-19')
     expect(snap.timezone).toBe('America/Denver')
     expect(snap.chores).toEqual([
-      { id: 'chore-1', name: 'Vacuum', category: 'Kitchen', categoryId: 'cat-1', targetCadenceDays: 7, lastDoneAt: '2026-10-15T12:00:00.000Z', elapsedDays: 4.1, icon: null, updatedAt: '2026-10-02T00:00:00.000Z', clientId: null, pinned: false, seasonalStart: null, seasonalEnd: null },
-      { id: 'chore-2', name: 'Mow', category: 'Garden', categoryId: 'cat-2', targetCadenceDays: null, lastDoneAt: null, elapsedDays: null, icon: 'scissors', updatedAt: '2026-10-02T00:00:00.000Z', clientId: null, pinned: false, seasonalStart: null, seasonalEnd: null },
+      { id: 'chore-1', name: 'Vacuum', category: 'Kitchen', categoryId: 'cat-1', targetCadenceDays: 7, lastDoneAt: '2026-10-15T12:00:00.000Z', elapsedDays: 4.1, icon: null, updatedAt: '2026-10-02T00:00:00.000Z', clientId: null, pinned: false, seasonalStart: null, seasonalEnd: null, plannedAt: null, snoozedUntil: null },
+      { id: 'chore-2', name: 'Mow', category: 'Garden', categoryId: 'cat-2', targetCadenceDays: null, lastDoneAt: null, elapsedDays: null, icon: 'scissors', updatedAt: '2026-10-02T00:00:00.000Z', clientId: null, pinned: false, seasonalStart: null, seasonalEnd: null, plannedAt: null, snoozedUntil: null },
     ])
   })
 

@@ -6,7 +6,8 @@
 // The clock matters because the snapshot is only rebuilt when the data
 // changes: a chore last done three days ago must read three days and a minute
 // a minute later, with the window closed. So each chore's ratio, state and
-// colour are recomputed from its last completion and cadence, by the app's own
+// colour are recomputed from its last completion and cadence (or its planned
+// date or snooze, src/utils/choreDue.ts), by the app's own
 // thresholds (src/utils/cadence.ts: soon at 75%, overdue at 100%, the colour
 // green to amber to red at twice the cadence).
 //
@@ -14,7 +15,7 @@
 // minute: a press only ever completes (never toggles, unlike dayGLANCE's deck),
 // and a second press, or a press just after the tray's, is answered too_soon.
 
-import { trayOpenToken, type TraySnapshot } from './trayModel.js';
+import { trayOpenToken, type DueWindow, type TraySnapshot } from './trayModel.js';
 import { DECK_PROTOCOL_VERSION, MSG_STATE, type DeckChore, type DeckChoreState, type DeckNextDue, type DeckSince, type DeckState } from './deckProtocol.js';
 
 const DAY_MS = 86_400_000;
@@ -74,15 +75,28 @@ export function sinceOf(last: string | null, now: number): DeckSince {
   return days === 1 ? { kind: 'yesterday' } : { kind: 'days', count: days };
 }
 
+/** The app's windowRatio (src/utils/choreDue.ts): a planned date or snooze on the cadence scale. */
+export function windowRatio(w: DueWindow, now: number): number {
+  const from = Date.parse(w.from), due = Date.parse(w.due);
+  if (now >= due) return 1 + (now - due) / DAY_MS / w.redAfterDays;
+  const floor = calendarDays(now, localDay(w.day)) === 0 ? ATTENTION_RATIO : 0;
+  return Math.min(0.99, Math.max(floor, due > from ? (now - from) / (due - from) : 0));
+}
+/** Local midnight of a YYYY-MM-DD day. */
+const localDay = (day: string) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).getTime(); };
+
 /** formatNextDue's choice, as data. */
-export function nextDueOf(last: string | null, cadence: number | null, now: number): DeckNextDue {
+export function nextDueOf(last: string | null, cadence: number | null, now: number, window: DueWindow | null = null): DeckNextDue {
+  if (window) return now >= Date.parse(window.due) ? { kind: 'now' } : dueIn(calendarDays(now, localDay(window.day)));
   const lastMs = last ? Date.parse(last) : NaN;
   if (!Number.isFinite(lastMs) || cadence === null) return { kind: 'none' };
   // isPastCadence: a cadence of 0 never qualifies, and is no cadence there.
   if (cadence && elapsedDays(lastMs, now) >= cadence) return { kind: 'now' };
   const dueAt = new Date(lastMs);
   dueAt.setDate(dueAt.getDate() + cadence);
-  const until = calendarDays(now, dueAt.getTime());
+  return dueIn(calendarDays(now, dueAt.getTime()));
+}
+function dueIn(until: number): DeckNextDue {
   if (until === 0) return { kind: 'today' };
   if (until === 1) return { kind: 'tomorrow' };
   return { kind: 'days', count: until };
@@ -93,7 +107,9 @@ function deckChore(c: TraySnapshot['chores'][number], doneAt: number | undefined
   const cadence = c.targetCadenceDays;
   const last = doneAt !== undefined ? new Date(doneAt).toISOString() : c.lastCompletedAt;
   const lastMs = last ? Date.parse(last) : NaN;
-  const ratio = cadence && cadence > 0 && Number.isFinite(lastMs) ? round2(Math.max(0, now - lastMs) / DAY_MS / cadence) : null;
+  // Done here ends the plan or the snooze, as it will in the app.
+  const window = doneAt === undefined ? c.dueWindow : null;
+  const ratio = window ? round2(windowRatio(window, now)) : cadence && cadence > 0 && Number.isFinite(lastMs) ? round2(Math.max(0, now - lastMs) / DAY_MS / cadence) : null;
   return {
     id: c.syncId,
     name: c.name,
@@ -106,7 +122,7 @@ function deckChore(c: TraySnapshot['chores'][number], doneAt: number | undefined
     cadenceDays: cadence,
     pinned: c.pinned,
     since: sinceOf(last, now),
-    nextDue: nextDueOf(last, cadence, now),
+    nextDue: nextDueOf(last, cadence, now, window),
     justDone: doneAt !== undefined,
   };
 }

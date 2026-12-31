@@ -20,6 +20,7 @@ import { buildPeoplePayload } from '@/people/sync/apply'
 import type { PeoplePayload } from '@/people/sync/types'
 import { applyLaterChoreFields, carryLaterFields, laterChoreFields, unknownChoreFields, withUnknownFields } from './choreFields'
 import { isDurationMinutes } from '@/utils/choreDuration'
+import { isInstant, isPlannedAt } from '@/utils/choreDue'
 
 // On Android the spread hooks route key storage to the Keystore-backed
 // SecureStore instead of IndexedDB (issue #210); elsewhere they spread to
@@ -230,6 +231,10 @@ function validateSyncPayload(data: SyncPayload): void {
     if (c.seasonalEnd != null && !mmddRe.test(c.seasonalEnd)) throw new Error('invalid chore seasonalEnd')
     if (c.pinned != null && typeof c.pinned !== 'boolean') throw new Error('invalid chore pinned')
     if (c.durationMinutes != null && !isDurationMinutes(c.durationMinutes)) throw new Error('invalid chore durationMinutes')
+    if (c.plannedAt != null && !isPlannedAt(c.plannedAt)) throw new Error('invalid chore plannedAt')
+    for (const k of ['plannedSetAt', 'snoozedUntil', 'snoozedAt'] as const) {
+      if (c[k] != null && !isInstant(c[k])) throw new Error(`invalid chore ${k}`)
+    }
   }
   for (const e of (data.completionEvents ?? [])) {
     if (!uuidRe.test(e.id)) throw new Error('invalid completionEvent id')

@@ -10,7 +10,8 @@ import { IconPicker } from '@/components/IconPicker/IconPicker'
 import { deleteCategory, deleteChore, updateCategory, updateChore, reorderChores, reorderCategories } from '@/db/queries'
 import { ICON_REGISTRY } from '@/icons/registry'
 import { useEscapeKey } from '@/hooks/useEscapeKey'
-import { getFillRatio, getCadenceColor } from '@/utils/cadence'
+import { getCadenceColor } from '@/utils/cadence'
+import { choreRatio } from '@/utils/choreDue'
 import { isInSeasonalWindow } from '@/utils/seasonal'
 import { useTranslation } from 'react-i18next'
 
@@ -27,16 +28,15 @@ interface Props {
 }
 
 /**
- * Highest overdue ratio (elapsed / target, >= 1) among chores with a cadence.
+ * Highest overdue ratio (>= 1) among the chores that have a due date.
  * Returns null when nothing is overdue. Used to show an at-a-glance dot on a
  * collapsed subcategory header so hidden overdue chores aren't missed.
  */
 function maxOverdueRatio(chores: ChoreWithLastCompletion[]): number | null {
   let max: number | null = null
   for (const c of chores) {
-    if (c.target_cadence_days === null || c.elapsed_days === null) continue
-    const ratio = getFillRatio(c.elapsed_days, c.target_cadence_days)
-    if (ratio >= 1 && (max === null || ratio > max)) max = ratio
+    const ratio = choreRatio(c)
+    if (ratio !== null && ratio >= 1 && (max === null || ratio > max)) max = ratio
   }
   return max
 }

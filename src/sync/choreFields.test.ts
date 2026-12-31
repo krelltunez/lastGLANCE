@@ -88,7 +88,7 @@ describe('an older client keeps the fields it does not know', () => {
     expect(row!.sync_extra).toBeUndefined()
     // Its own keys, the later field included, written as null when not set.
     const built = (await buildPayload()).chores[0] as unknown as Record<string, unknown>
-    expect(Object.keys(built).sort()).toEqual([...Object.keys(plainChore), 'durationMinutes'].sort())
+    expect(Object.keys(built).sort()).toEqual([...Object.keys(plainChore), 'durationMinutes', 'plannedAt', 'plannedSetAt', 'snoozedAt', 'snoozedUntil'].sort())
     expect(built.durationMinutes).toBeNull()
   })
 
@@ -176,5 +176,21 @@ describe('a chore\'s duration survives a device that has never heard of it (rule
     } finally {
       registerDbEngine(null)
     }
+  })
+})
+
+describe('a planned date and a snooze', () => {
+  const DUE = { plannedAt: '2026-12-05', plannedSetAt: T0, snoozedUntil: '2026-12-01T10:00:00.000Z', snoozedAt: T0 }
+
+  it('cross both sync paths', async () => {
+    await applyPayload(emptyPayload({ categories: [category], chores: [{ ...plainChore, ...DUE }] }), { allowEmpty: false })
+    expect(await db.chores.where('sync_id').equals(CHORE_ID).first()).toMatchObject({
+      planned_at: DUE.plannedAt, planned_set_at: T0, snoozed_until: DUE.snoozedUntil, snoozed_at: T0,
+    })
+    expect((await buildPayload()).chores[0]).toMatchObject(DUE)
+    expect(await getLocalEntity(CHORE_ID)).toMatchObject(DUE)
+    // Cleared on another device.
+    await applyRemoteEntity(CHORE_ID, { ...plainChore, ...DUE, plannedAt: null, plannedSetAt: null, updatedAt: '2026-11-02T10:00:00.000Z' })
+    expect((await db.chores.where('sync_id').equals(CHORE_ID).first())!.planned_at).toBeNull()
   })
 })

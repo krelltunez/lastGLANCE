@@ -300,30 +300,29 @@ export function ChoreFormModal({ category, allCategories, chore, initialName, on
               </button>
             </div>
 
-            {cadence.trim() && (
-              <div className="flex items-center justify-between py-1">
-                <div className="flex items-center gap-2">
-                  <Bell size={13} className={notify ? 'text-green-400' : 'text-slate-400 dark:text-slate-500'} />
-                  <span className="text-sm text-slate-600 dark:text-slate-300">{t('choreForm.notifyOverdue')}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!notify) {
-                      const perm = await requestNotificationPermission()
-                      if (perm === 'denied') { setNotifyBlocked(true); return }
-                      setNotifyBlocked(false)
-                    }
-                    setNotify(v => !v)
-                  }}
-                  className={`relative w-10 h-6 rounded-full transition-colors ${notify ? 'bg-green-400' : 'bg-slate-300 dark:bg-slate-600'}`}
-                  aria-checked={notify}
-                  role="switch"
-                >
-                  <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${notify ? 'translate-x-4' : ''}`} />
-                </button>
+            {/* For any chore: one without a cadence is due on its planned date. */}
+            <div className="flex items-center justify-between py-1">
+              <div className="flex items-center gap-2">
+                <Bell size={13} className={notify ? 'text-green-400' : 'text-slate-400 dark:text-slate-500'} />
+                <span className="text-sm text-slate-600 dark:text-slate-300">{t('choreForm.notifyOverdue')}</span>
               </div>
-            )}
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!notify) {
+                    const perm = await requestNotificationPermission()
+                    if (perm === 'denied') { setNotifyBlocked(true); return }
+                    setNotifyBlocked(false)
+                  }
+                  setNotify(v => !v)
+                }}
+                className={`relative w-10 h-6 rounded-full transition-colors ${notify ? 'bg-green-400' : 'bg-slate-300 dark:bg-slate-600'}`}
+                aria-checked={notify}
+                role="switch"
+              >
+                <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${notify ? 'translate-x-4' : ''}`} />
+              </button>
+            </div>
             {notifyBlocked && (
               <p className="text-xs text-amber-500 dark:text-amber-400">{t(isNativeShell() ? 'choreForm.notifyBlockedDevice' : 'choreForm.notifyBlocked')}</p>
             )}

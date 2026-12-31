@@ -1,18 +1,11 @@
 import type { CategoryWithChores } from '@/hooks/useChores'
 import type { ChoreWithLastCompletion } from '@/types'
-import { getFillRatio } from './cadence'
+import { choreRatio } from './choreDue'
 import { isInSeasonalWindow } from './seasonal'
 
 export interface PinnedChore {
   chore: ChoreWithLastCompletion
   categoryName: string
-}
-
-// Elapsed / cadence, or null for chores with no colour (no cadence, or never
-// done) — the same ratio the bars, the Soon filter and the widgets use.
-function urgency(c: ChoreWithLastCompletion): number | null {
-  if (c.target_cadence_days === null || c.elapsed_days === null) return null
-  return getFillRatio(c.elapsed_days, c.target_cadence_days)
 }
 
 /**
@@ -35,8 +28,8 @@ export function collectPinned(data: CategoryWithChores[]): PinnedChore[] {
   data.forEach(visit)
 
   return out.sort((a, b) => {
-    const ra = urgency(a.chore)
-    const rb = urgency(b.chore)
+    const ra = choreRatio(a.chore)
+    const rb = choreRatio(b.chore)
     if (ra !== rb) {
       if (ra === null) return 1
       if (rb === null) return -1

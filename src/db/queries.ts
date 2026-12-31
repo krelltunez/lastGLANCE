@@ -10,6 +10,9 @@ import {
   fromSyncInteraction, fromSyncPerson, fromSyncPersonCircle, fromSyncPersonDate, invalidReason,
 } from '@/people/sync/types'
 import type { PeoplePayload, SyncPeopleEntity } from '@/people/sync/types'
+import { LATER_CHORE_FIELDS } from '@/sync/choreFields'
+import { isDurationMinutes } from '@/utils/choreDuration'
+import { isInstant, isPlannedAt, NO_PLAN, NO_SNOOZE } from '@/utils/choreDue'
 
 // Upper bound on a chore's free-text details, enforced both by the form's
 // maxLength and by backup validation so an edited file can't smuggle in a
@@ -267,7 +270,16 @@ export async function updateChore(
     const cat = await db.categories.get(data.category_id)
     extra = { category_sync_id: cat?.sync_id ?? null }
   }
-  await db.chores.update(id, { ...data, ...extra, updated_at: dayjs().toISOString() })
+  // A planned date is for a chore without a cadence and a snooze for one with
+  // it, so giving or removing the cadence ends the other one for good rather
+  // than leaving it to come back later.
+  let ended: Partial<Chore> = {}
+  if (data.target_cadence_days !== undefined) {
+    const before = await db.chores.get(id)
+    if (data.target_cadence_days && before?.planned_at) ended = NO_PLAN
+    if (!data.target_cadence_days && before?.snoozed_until) ended = NO_SNOOZE
+  }
+  await db.chores.update(id, { ...ended, ...data, ...extra, updated_at: dayjs().toISOString() })
   const chore = await db.chores.get(id)
   markDirty(chore?.sync_id)
 }
@@ -314,7 +326,18 @@ export async function logCompletion(
   } as CompletionEvent)
   // Mark dirty at creation; a later note edit re-marks it (updateCompletionNote).
   markDirty(sync_id)
+  await endPlanAndSnooze(choreId, completedAt)
   return id
+}
+
+// Doing a chore ends its planned date or snooze. Filling in history does not:
+// only a completion that is now the chore's latest counts.
+async function endPlanAndSnooze(choreId: number, completedAt: string): Promise<void> {
+  const chore = await db.chores.get(choreId)
+  if (!chore || (!chore.planned_at && !chore.snoozed_until)) return
+  const events = await db.completionEvents.where('chore_id').equals(choreId).toArray()
+  if (events.some(e => Date.parse(e.completed_at) > Date.parse(completedAt))) return
+  await updateChore(choreId, { ...NO_PLAN, ...NO_SNOOZE })
 }
 
 export async function getCompletionHistory(
@@ -569,6 +592,8 @@ interface NormalizedChore {
   preferred_schedule_behavior: Chore['preferred_schedule_behavior']
   seasonal_start: string | null; seasonal_end: string | null; details: string | null; pinned: boolean; icon?: string
   assigned_user_sync_ids: string[]; created_at: string
+  // Fields a backup may lack (LATER_CHORE_FIELDS), as row columns.
+  later: Partial<Chore>
 }
 interface NormalizedEvent { sync_id: string; chore_sync_id: string; completed_at: string; updated_at: string; note: string | null; source: 'manual' | 'dayglance'; completed_by_user_sync_id: string | null }
 interface NormalizedUser { sync_id: string; name: string }
@@ -681,6 +706,7 @@ function normalizeBackup(raw: unknown, now: string): NormalizedBackup {
     icon: typeof c.icon === 'string' ? c.icon : undefined,
     assigned_user_sync_ids: asArr(c.assigned_user_sync_ids ?? c.assignedUserSyncIds),
     created_at: asStr(c.created_at ?? c.createdAt, now),
+    later: Object.fromEntries(Object.entries(LATER_CHORE_FIELDS).map(([field, column]) => [column, c[column] ?? c[field] ?? null])),
   }))
 
   const completionEvents = rawEvents
@@ -725,6 +751,11 @@ function validateNormalizedBackup(b: NormalizedBackup): void {
     if (c.seasonal_start !== null && !mmddRe.test(c.seasonal_start)) throw new Error('invalid chore seasonal_start')
     if (c.seasonal_end !== null && !mmddRe.test(c.seasonal_end)) throw new Error('invalid chore seasonal_end')
     if (c.details !== null && c.details.length > CHORE_DETAILS_MAX_LENGTH) throw new Error('invalid chore details')
+    if (c.later.duration_minutes != null && !isDurationMinutes(c.later.duration_minutes)) throw new Error('invalid chore duration_minutes')
+    if (c.later.planned_at != null && !isPlannedAt(c.later.planned_at)) throw new Error('invalid chore planned_at')
+    for (const k of ['planned_set_at', 'snoozed_until', 'snoozed_at'] as const) {
+      if (c.later[k] != null && !isInstant(c.later[k])) throw new Error(`invalid chore ${k}`)
+    }
   }
   for (const e of b.completionEvents) {
     if (!BACKUP_UUID_RE.test(e.sync_id)) throw new Error('invalid completionEvent sync_id')
@@ -827,6 +858,7 @@ export async function restoreFromBackup(raw: unknown): Promise<{ categories: num
           preferred_schedule_behavior: ch.preferred_schedule_behavior,
           seasonal_start: ch.seasonal_start, seasonal_end: ch.seasonal_end, details: ch.details, pinned: ch.pinned, icon: ch.icon,
           assigned_user_sync_ids: ch.assigned_user_sync_ids, created_at: ch.created_at, updated_at: now,
+          ...ch.later,
         } as Chore
       })
       .filter((c): c is Chore => c !== null)

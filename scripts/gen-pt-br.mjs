@@ -44,6 +44,7 @@ const OUT = process.argv[2]
 
 // [european pattern, brazilian replacement] — applied in order to every string.
 const RULES = [
+  ['Planear', 'Planejar'],
   // ── backup: cópia de segurança (f) -> backup (m), agreement first ──
   ['Nenhuma cópia de segurança remota encontrada', 'Nenhum backup remoto encontrado'],
   ['Essa cópia de segurança está vazia', 'Esse backup está vazio'],

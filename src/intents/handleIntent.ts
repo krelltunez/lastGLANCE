@@ -17,7 +17,7 @@
 // than adding a duplicate.
 
 import { ACTIONS, CreateSchema, CompleteSchema, OpenSchema } from '@glance-apps/intents'
-import { needsAttention, getFillRatio } from '@/utils/cadence'
+import { choreIsDue, choreNeedsAttention } from '@/utils/choreDue'
 import { LG_QUERY_VARS, LOG_INTERACTION } from './androidIntents'
 import { matchPerson, parseLogInteraction } from '@/people/logInteractionIntent'
 import type { InteractionInput } from '@/people/queries'
@@ -44,6 +44,12 @@ export interface IntentChore {
   category_id: number
   target_cadence_days: number | null
   elapsed_days: number | null
+  // The planned date and the snooze, which stand in for the cadence (choreDue.ts).
+  last_completed_at?: string | null
+  planned_at?: string | null
+  planned_set_at?: string | null
+  snoozed_until?: string | null
+  snoozed_at?: string | null
 }
 
 // Where OPEN routes once the app is foregrounded. Maps onto the app's existing
@@ -200,10 +206,9 @@ async function handleQuery(ctx: IntentContext): Promise<IntentResult> {
   let due = 0
   let overdue = 0
   for (const c of chores) {
-    if (needsAttention(c.target_cadence_days, c.elapsed_days)) due++
-    if (c.target_cadence_days !== null && c.elapsed_days !== null && getFillRatio(c.elapsed_days, c.target_cadence_days) >= 1) {
-      overdue++
-    }
+    const status = { ...c, last_completed_at: c.last_completed_at ?? null }
+    if (choreNeedsAttention(status)) due++
+    if (choreIsDue(status)) overdue++
   }
 
   return {

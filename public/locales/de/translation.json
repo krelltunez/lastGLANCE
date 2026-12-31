@@ -181,7 +181,8 @@
     "noTimeHint": "Keine Uhrzeit — es wird 12 Uhr verwendet",
     "setTime": "Zeit festlegen",
     "cancel": "Abbrechen",
-    "ok": "OK"
+    "ok": "OK",
+    "allDayHint": "Keine Uhrzeit, gilt für den ganzen Tag"
   },
   "elapsed": {
     "never": "nie",
@@ -394,7 +395,17 @@
     "delete": "Löschen",
     "viaDayglance": "via dayGLANCE",
     "pin": "Anheften",
-    "unpin": "Lösen"
+    "unpin": "Lösen",
+    "planLabel": "Datum planen",
+    "planChange": "Geplantes Datum ändern",
+    "planSave": "Datum festlegen",
+    "plannedFor": "Geplant für {{date}}",
+    "planClear": "löschen",
+    "snoozedUntil": "Verschoben bis {{date}}",
+    "unsnooze": "Aufschub beenden",
+    "snoozeHint": "Verschiebt die Fälligkeit, ab heute oder ab dem Fälligkeitsdatum, je nachdem, was später ist.",
+    "snoozeCustom": "Andere Anzahl Tage",
+    "snoozeApply": "Verschieben"
   },
   "notifications": {
     "itsBeenDays_one": "Es ist {{count}} Tag her",

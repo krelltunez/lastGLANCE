@@ -3,7 +3,7 @@ import { fold, searchChores } from './search'
 import type { DesktopTrayChore } from '@/native/desktop'
 
 const chore = (syncId: string, name: string, state: DesktopTrayChore['state'], ratio: number | null, categoryName: string | null = null): DesktopTrayChore =>
-  ({ syncId, name, icon: null, categoryName, state, lastCompletedAt: null, elapsedDays: null, targetCadenceDays: null, ratio, color: null })
+  ({ syncId, name, icon: null, categoryName, state, lastCompletedAt: null, elapsedDays: null, targetCadenceDays: null, ratio, color: null, dueWindow: null })
 
 const CHORES = [
   chore('a', 'Clean litterboxes', 'fresh', 0.1, 'Basement'),

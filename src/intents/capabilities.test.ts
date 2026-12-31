@@ -1,3 +1,4 @@
+import dayjs from 'dayjs'
 import { describe, it, expect, beforeAll, beforeEach, vi } from 'vitest'
 import { webcrypto } from 'node:crypto'
 import {
@@ -362,5 +363,16 @@ describe('the chore auto-schedule send', () => {
     expect(await emitCreateIntent(chore, d)).toBe(true)
     expect(enqueued[0].payload).not.toHaveProperty('duration')
     expect(enqueued[0].payload).not.toHaveProperty('source_entity_kind')
+  })
+  it('goes to the planned date, at its time when it has one, and to today once that day is past', async () => {
+    const { d, enqueued } = deps(async (f) => f)
+    const planned = (planned_at: string) => ({ ...chore, target_cadence_days: null, last_completed_at: null, planned_at, planned_set_at: '2026-01-01T00:00:00.000Z' }) as ChoreWithLastCompletion
+    await emitCreateIntent(planned('2099-01-05'), d)
+    await emitCreateIntent(planned('2099-01-05T16:00:00.000Z'), d)
+    await emitCreateIntent(planned('2026-01-02'), d)
+    expect(enqueued[0].payload).toMatchObject({ due: '2099-01-05', all_day: true })
+    expect(enqueued[1].payload).toMatchObject({ all_day: false, duration: 20 })
+    expect(Date.parse((enqueued[1].payload as { due: string }).due)).toBe(Date.parse('2099-01-05T16:00:00.000Z'))
+    expect(enqueued[2].payload).toMatchObject({ due: dayjs().format('YYYY-MM-DD'), all_day: true })
   })
 })
