@@ -67,7 +67,7 @@
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-i18next": "^17.0.8",
-    "ws": "8.23.1",
+    "ws": "8.23.4",
     "zod": "4.6.7"
   },
   "devDependencies": {
@@ -115,20 +115,20 @@
       "conventional-changelog": "^8.1.1"
     },
     "workbox-build": {
-      "glob": "^14.0.6",
+      "glob": "^15.0.14",
       "source-map": "^0.8.0",
       "source-map-support": {
         "source-map": "^0.6.1"
       }
     },
     "rimraf": {
-      "glob": "^14.0.6"
+      "glob": "^15.0.14"
     },
     "@hono/node-server": ">=2.1.6",
     "cross-spawn": "^7.1.2",
     "terser": "^5.51.4",
     "fast-uri@3": "^3.1.9",
-    "js-yaml@4": "^4.3.2",
+    "js-yaml@4": "^4.3.3",
     "source-map-js": "^1.2.2",
     "serialize-javascript": ">=7.1.3",
     "brace-expansion@1": "^1.1.21",
@@ -137,8 +137,8 @@
     "postcss-selector-parser@6": "^6.1.6",
     "brace-expansion@2": "^2.1.7",
     "brace-expansion@5": "^5.0.12",
-    "minimatch@9": "^11.0.10",
-    "minimatch@10": "^11.0.10",
+    "minimatch@9": "^11.0.25",
+    "minimatch@10": "^11.0.25",
     "global-agent": "^4.1.8"
   },
   "electronmon": {
