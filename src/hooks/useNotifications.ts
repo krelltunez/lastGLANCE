@@ -8,7 +8,7 @@ import { useIntents } from '@/intents/IntentsContext'
 import { emitCreateIntent } from '@/intents/emitter'
 import { getMultiUserEnabled, getMeUserSyncId } from '@/multiuser/settings'
 import { ownedByMe } from '@/utils/choreFilter'
-import { isPastCadence } from '@/utils/cadence'
+import { choreIsDue, daysOverdue, reminderIsDue } from '@/utils/choreDue'
 import type { ChoreWithLastCompletion } from '@/types'
 import dayjs from 'dayjs'
 
@@ -115,7 +115,7 @@ export function useNotifications() {
         if (
           chore.auto_schedule_to_dayglance &&
           isConfiguredRef.current &&
-          isPastCadence(chore.target_cadence_days, chore.elapsed_days)
+          chore.target_cadence_days && choreIsDue(chore)
         ) {
           if (localStorage.getItem(AUTO_SCHED_KEY(chore.id!)) !== today) {
             // Write the "sent today" marker ONLY after a durable enqueue. The old
@@ -134,12 +134,11 @@ export function useNotifications() {
       const today = dayjs().format('YYYY-MM-DD')
 
       for (const chore of await candidateChores()) {
-        const isOverdue = chore.notify_when_overdue &&
-          isPastCadence(chore.target_cadence_days, chore.elapsed_days)
+        const isOverdue = chore.notify_when_overdue && reminderIsDue(chore)
 
         if (isOverdue) {
           if (localStorage.getItem(STORAGE_KEY(chore.id!)) !== today) {
-            const overdue = Math.floor(chore.elapsed_days! - chore.target_cadence_days!)
+            const overdue = daysOverdue(chore)
             const body = overdue > 0
               ? i18n.t('notifications.daysOverdue', { count: overdue })
               : i18n.t('notifications.dueToday')
@@ -214,7 +213,7 @@ export function useNotifications() {
       const chores = (await Promise.all(categories.map(c => getChoresForCategory(c.id)))).flat()
       const stillOverdue = new Set(
         chores
-          .filter(c => isPastCadence(c.target_cadence_days, c.elapsed_days))
+          .filter(c => reminderIsDue(c))
           .map(c => c.id!),
       )
       dismissWhere(t => t.choreId != null && !stillOverdue.has(t.choreId))

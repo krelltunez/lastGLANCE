@@ -33,7 +33,7 @@ import type { SyncChore } from './types'
 export const KNOWN_CHORE_KEYS: ReadonlySet<string> = new Set([
   'id', 'name', 'categorySyncId', 'sortOrder', 'targetCadenceDays', 'notifyWhenOverdue', 'autoScheduleToDayglance',
   'preferredScheduleBehavior', 'seasonalStart', 'seasonalEnd', 'details', 'pinned', 'icon', 'assignedUserSyncIds',
-  'createdAt', 'updatedAt', 'durationMinutes',
+  'createdAt', 'updatedAt', 'durationMinutes', 'plannedAt', 'plannedSetAt', 'snoozedUntil', 'snoozedAt',
 ])
 
 /**
@@ -45,6 +45,11 @@ export const KNOWN_CHORE_KEYS: ReadonlySet<string> = new Set([
 export const LATER_CHORE_FIELDS: Readonly<Record<string, keyof Chore>> = {
   // How long the chore takes (the dayGLANCE task length).
   durationMinutes: 'duration_minutes',
+  // The planned date and the snooze (src/utils/choreDue.ts).
+  plannedAt: 'planned_at',
+  plannedSetAt: 'planned_set_at',
+  snoozedUntil: 'snoozed_until',
+  snoozedAt: 'snoozed_at',
 }
 
 type Rec = Record<string, unknown>

@@ -1,15 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { cadenceColor, deckCompletion, deckOpenToken, deckState, elapsedDays, nextDueOf, prunePresses, sinceOf, stateFor } from './deckModel';
+import { cadenceColor, deckCompletion, deckOpenToken, deckState, elapsedDays, nextDueOf, prunePresses, sinceOf, stateFor, windowRatio } from './deckModel';
 import { formatElapsed, formatNextDue, getCadenceColor } from '../src/utils/cadence';
+import { windowRatio as appWindowRatio } from '../src/utils/choreDue';
 import type { DeckNextDue, DeckSince } from './deckProtocol';
-import type { TraySnapshot } from './trayModel';
+import { parseTraySnapshot, type TraySnapshot } from './trayModel';
 
 const NOW = Date.parse('2026-11-13T12:00:00Z');
 const DAY = 86_400_000;
 const ago = (days: number) => new Date(NOW - days * DAY).toISOString();
 const chore = (syncId: string, cadence: number | null, lastDaysAgo: number | null, over: Partial<TraySnapshot['chores'][number]> = {}) => ({
   syncId, name: syncId, icon: null, categoryName: 'Home', state: 'fresh' as const, lastCompletedAt: lastDaysAgo === null ? null : ago(lastDaysAgo),
-  elapsedDays: lastDaysAgo, targetCadenceDays: cadence, ratio: null, color: null, pinned: false, ...over,
+  elapsedDays: lastDaysAgo, targetCadenceDays: cadence, ratio: null, color: null, pinned: false, dueWindow: null, ...over,
 });
 const snapshot: TraySnapshot = {
   generatedAt: NOW - 3 * DAY,   // three days old: the deck must not draw it as it was
@@ -129,11 +130,36 @@ describe('the deck says what the app says about time', () => {
     }
   });
 
+  it('ages a planned date and a snooze as the app does, until it is done here', () => {
+    const at = (m: number, d: number, h = 0) => new Date(2026, m, d, h).toISOString();
+    const windows = [
+      { from: at(10, 1, 9), due: at(10, 14, 9), day: '2026-11-14', redAfterDays: 7 },
+      { from: at(9, 25, 9), due: at(10, 3), day: '2026-11-02', redAfterDays: 7 },
+      { from: at(10, 2, 9), due: at(10, 2, 9), day: '2026-11-02', redAfterDays: 30 },
+    ];
+    for (const w of windows) {
+      for (let h = -30; h < 30 * 24; h += 7) {
+        const now = Date.parse(w.from) + h * 3_600_000;
+        vi.useFakeTimers();
+        vi.setSystemTime(now);
+        expect(windowRatio(w, now), `${w.day} +${h}h`).toBe(appWindowRatio(w, new Date(now)));
+        expect(dueWords(nextDueOf(null, null, now, w)), `${w.day} +${h}h`).toBe(formatNextDue(t, null, null, null, w));
+        vi.useRealTimers();
+      }
+    }
+    const now = Date.parse(at(10, 20));
+    const planned = parseTraySnapshot(JSON.stringify({
+      generatedAt: at(10, 1), chores: [{ syncId: 'tires', name: 'Tires', state: 'fresh', targetCadenceDays: null, dueWindow: windows[0] }],
+    }));
+    expect(deckState(planned, new Map(), now)).toMatchObject({ due: ['tires'], counts: { overdue: 1 } });
+    expect(deckState(planned, new Map([['tires', now]]), now).chores[0]).toMatchObject({ state: 'none', nextDue: { kind: 'none' } });
+  });
+
   it('comes with each chore, and the pinned chores in the app\'s order', () => {
     const now = Date.parse('2026-11-14T16:00:00Z');
     const chore = (syncId: string, daysAgo: number | null, pinned: boolean, name = syncId) => ({
       syncId, name, icon: null, categoryName: null, state: 'fresh' as const, elapsedDays: null, ratio: null, color: null,
-      lastCompletedAt: daysAgo === null ? null : new Date(now - daysAgo * 86_400_000).toISOString(), targetCadenceDays: 7, pinned,
+      lastCompletedAt: daysAgo === null ? null : new Date(now - daysAgo * 86_400_000).toISOString(), targetCadenceDays: 7, pinned, dueWindow: null,
     });
     const snapshot = { generatedAt: now, chores: [chore('a', 2, true), chore('b', 9, true), chore('c', null, true), chore('d', 8, false)], reachOut: [], comingUp: [] };
     const s = deckState(snapshot, new Map(), now);

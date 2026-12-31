@@ -181,7 +181,8 @@
     "noTimeHint": "Aucune heure — midi sera utilisé",
     "setTime": "Définir l'heure",
     "cancel": "Annuler",
-    "ok": "OK"
+    "ok": "OK",
+    "allDayHint": "Aucune heure : compte pour toute la journée"
   },
   "elapsed": {
     "never": "jamais",
@@ -394,7 +395,17 @@
     "delete": "Supprimer",
     "viaDayglance": "via dayGLANCE",
     "pin": "Épingler",
-    "unpin": "Désépingler"
+    "unpin": "Désépingler",
+    "planLabel": "Planifier une date",
+    "planChange": "Modifier la date prévue",
+    "planSave": "Fixer la date",
+    "plannedFor": "Prévu pour le {{date}}",
+    "planClear": "effacer",
+    "snoozedUntil": "Reporté jusqu'au {{date}}",
+    "unsnooze": "annuler le report",
+    "snoozeHint": "Reporte l'échéance à partir d'aujourd'hui ou de la date prévue, selon la plus tardive.",
+    "snoozeCustom": "Autre nombre de jours",
+    "snoozeApply": "Reporter"
   },
   "notifications": {
     "itsBeenDays_one": "Cela fait {{count}} jour",

@@ -185,7 +185,7 @@ function ChoreCard({ chore, tray, first = false }: { chore: DesktopTrayChore; tr
   const color = chore.color ?? '#64748b'
   const width = ratio !== null ? `${Math.min(ratio * 100, 100)}%` : '0%'
   const elapsed = formatElapsed(t, chore.elapsedDays, chore.lastCompletedAt)
-  const nextDue = formatNextDue(t, chore.targetCadenceDays, chore.elapsedDays, chore.lastCompletedAt)
+  const nextDue = formatNextDue(t, chore.targetCadenceDays, chore.elapsedDays, chore.lastCompletedAt, chore.dueWindow)
   const Icon = chore.icon ? ICON_REGISTRY[chore.icon] : null
 
   const markDone = (e: React.MouseEvent) => {

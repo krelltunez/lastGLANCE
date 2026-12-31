@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/db/client'
 import { createCategory, createChore, logCompletion } from '@/db/queries'
 import { handleMcpWrite, type UndoOp, type WriteContext, type WriteResult } from './writeModel'
@@ -212,5 +212,56 @@ describe('categories', () => {
     expect(await db.categories.get(home)).toMatchObject({ name: 'Home', parent_sync_id: null, assigned_user_sync_ids: [] })
     expect((await db.categories.get(kitchen))!.parent_sync_id).toBe('c-home')
     expect(garden.undo!.op.kind).toBe('remove_created_category')
+  })
+})
+
+describe('a planned date and a snooze', () => {
+  // The results are read back against the real clock.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'], now: NOW }) })
+  afterEach(() => { vi.useRealTimers() })
+
+  const add = async (syncId: string, cadence: number | null) => createChore({
+    sync_id: syncId, name: syncId, category_id: home, target_cadence_days: cadence, notify_when_overdue: false,
+    auto_schedule_to_dayglance: false, preferred_schedule_behavior: null, seasonal_start: null, seasonal_end: null,
+    details: null, assigned_user_sync_ids: [],
+  })
+
+  it('plans a chore without a cadence, ended by doing it and put back by the undo', async () => {
+    await add('tires', null)
+    const planned = await write('update_chore', { chore_id: 'tires', fields: { planned_for: '2026-11-20' } })
+    expect(chore(planned)).toMatchObject({ planned_for: '2026-11-20', next_due: '2026-11-20', state: 'fresh' })
+    const done = await write('complete_chore', { chore_id: 'tires', new_id: 'e-1' })
+    expect(chore(done)).toMatchObject({ planned_for: null, next_due: null, state: 'none' })
+    await undo(done.undo!.op)
+    expect((await choreRow('tires'))!.planned_at).toBe('2026-11-20')
+    await undo(planned.undo!.op)
+    expect((await choreRow('tires'))!.planned_at).toBeNull()
+  })
+
+  it('snoozes an overdue chore from today', async () => {
+    const id = await add('mop', 7)
+    await logCompletion(id, { completedAt: '2026-11-01T18:00:00.000Z' })
+    const r = await write('update_chore', { chore_id: 'mop', fields: { snooze_days: 3 } })
+    expect(chore(r)).toMatchObject({ state: 'fresh', snoozed_until: '2026-11-16T18:00:00.000Z', cadence_days: 7 })
+    await undo(r.undo!.op)
+    expect((await choreRow('mop'))!.snoozed_until).toBeNull()
+  })
+
+  it('puts back a planned date that a new cadence ended', async () => {
+    await add('tires', null)
+    await write('update_chore', { chore_id: 'tires', fields: { planned_for: '2026-11-20' } })
+    const r = await write('update_chore', { chore_id: 'tires', fields: { cadence_days: 30 } })
+    expect((await choreRow('tires'))!.planned_at).toBeNull()
+    await undo(r.undo!.op)
+    expect(await choreRow('tires')).toMatchObject({ target_cadence_days: null, planned_at: '2026-11-20' })
+  })
+
+  it('refuses each where the app does not offer it', async () => {
+    await add('mop', 7)
+    await add('tires', null)
+    for (const [id, fields] of [
+      ['mop', { planned_for: '2026-11-20' }], ['mop', { snooze_days: 3 }], ['tires', { snooze_days: 3 }],
+      ['tires', { planned_for: '2026-11-01' }], ['tires', { planned_for: 'soon' }],
+    ] as const) expect((await refused('update_chore', { chore_id: id, fields })).code, JSON.stringify([id, fields])).toBe('validation')
   })
 })

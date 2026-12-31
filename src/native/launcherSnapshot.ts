@@ -15,6 +15,7 @@ import type { Category, ChoreWithLastCompletion } from '@/types'
 import type { PersonCircle, PersonDate, PersonWithLastInteraction } from '@/people/types'
 import { visibleToMe } from '@/people/home'
 import { ownedByMe } from '@/utils/choreFilter'
+import { activePlan, activeSnooze } from '@/utils/choreDue'
 import { isInSeasonalWindow } from '@/utils/seasonal'
 import type { HandledWrite } from '@/intents/launcherWrites'
 
@@ -41,6 +42,12 @@ export interface LauncherChore {
   // the day its season ends, without waiting for the next snapshot.
   seasonalStart: string | null
   seasonalEnd: string | null
+  // The one-time due date of a chore without a cadence ("YYYY-MM-DD" for all
+  // day, or an ISO instant), and when a cadence chore's snooze ends (its due
+  // date until then). Null when not set or no longer in force. An older
+  // launcher ignores both, and shows the cadence alone.
+  plannedAt: string | null
+  snoozedUntil: string | null
 }
 
 export interface LauncherPersonDate {
@@ -143,6 +150,8 @@ export function buildLauncherSnapshot(input: LauncherSnapshotInput): LauncherSna
       pinned: !!ch.pinned,
       seasonalStart: ch.seasonal_start && ch.seasonal_end ? ch.seasonal_start : null,
       seasonalEnd: ch.seasonal_start && ch.seasonal_end ? ch.seasonal_end : null,
+      plannedAt: activePlan(ch),
+      snoozedUntil: activeSnooze(ch),
     })
   }
 

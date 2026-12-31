@@ -10,7 +10,12 @@ interface Props {
   time: string
   onDateChange: (d: string) => void
   onTimeChange: (t: string) => void
-  maxDate?: string
+  // The last day that can be picked: today when left out, none when null.
+  maxDate?: string | null
+  minDate?: string
+  defaultOpen?: boolean
+  // What a date with no time means here, when it is not noon.
+  noTimeHint?: string
 }
 
 type DayCell = {
@@ -21,14 +26,14 @@ type DayCell = {
   isDisabled: boolean
 }
 
-export function DateTimePicker({ date, time, onDateChange, onTimeChange, maxDate }: Props) {
+export function DateTimePicker({ date, time, onDateChange, onTimeChange, maxDate, minDate, defaultOpen = false, noTimeHint }: Props) {
   const { t } = useTranslation()
   // Column headers must follow the same week order startOf('week') uses when
   // building the grid below — Sunday-first in en, Monday-first elsewhere.
   const dayLabels = weekdayMinLabels()
   const today = dayjs().format('YYYY-MM-DD')
-  const limit = maxDate ?? today
-  const [open, setOpen] = useState(false)
+  const limit = maxDate === undefined ? today : maxDate
+  const [open, setOpen] = useState(defaultOpen)
   const [timeOpen, setTimeOpen] = useState(false)
   const [viewDate, setViewDate] = useState(() => date ? dayjs(date) : dayjs())
 
@@ -43,12 +48,12 @@ export function DateTimePicker({ date, time, onDateChange, onTimeChange, maxDate
         day: d.date(),
         currentMonth: d.month() === viewDate.month(),
         isToday: ds === today,
-        isDisabled: ds > limit,
+        isDisabled: (limit !== null && ds > limit) || (minDate !== undefined && ds < minDate),
       })
     }
     const needsSixthRow = result.slice(35).some(c => c.currentMonth)
     return needsSixthRow ? result : result.slice(0, 35)
-  }, [viewDate, today, limit])
+  }, [viewDate, today, limit, minDate])
 
   function select(cell: DayCell) {
     if (cell.isDisabled) return
@@ -196,7 +201,7 @@ export function DateTimePicker({ date, time, onDateChange, onTimeChange, maxDate
       )}
 
       {date && !time && open && (
-        <p className="text-xs text-slate-400 dark:text-slate-600">{t('dateTimePicker.noTimeHint')}</p>
+        <p className="text-xs text-slate-400 dark:text-slate-600">{noTimeHint ?? t('dateTimePicker.noTimeHint')}</p>
       )}
 
       {timeOpen && (

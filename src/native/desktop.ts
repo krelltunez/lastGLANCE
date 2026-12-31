@@ -9,6 +9,8 @@
 // Android headless refresh. The bridge grows one group per phase, each group
 // shaped like the plugin contract it stands in for.
 
+import type { DueWindow } from '@/utils/choreDue'
+
 export type DesktopPlatform = 'darwin' | 'win32' | 'linux'
 
 export interface DesktopInfo {
@@ -192,6 +194,7 @@ export interface DesktopTrayChore {
   targetCadenceDays: number | null
   ratio: number | null
   color: string | null
+  dueWindow: DueWindow | null
 }
 
 /** The snapshot's Reach out row (src/native/peopleSnapshot.ts). */

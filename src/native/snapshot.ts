@@ -1,5 +1,6 @@
 import { getCategories, getChoresForCategory, getAllCompletionCounts } from '@/db/queries'
-import { getFillRatio, getCadenceColor, needsAttention } from '@/utils/cadence'
+import { getCadenceColor } from '@/utils/cadence'
+import { choreRatio, dueWindow, ratioState, type ChoreState, type DueWindow } from '@/utils/choreDue'
 import { getMeUserSyncId, getMultiUserEnabled } from '@/multiuser/settings'
 import { ownedByMe } from '@/utils/choreFilter'
 import { isInSeasonalWindow } from '@/utils/seasonal'
@@ -25,8 +26,6 @@ import { firstDayOfWeek } from '@/utils/datetime'
 // active days a user has, not by 181 entries.
 const HEATMAP_DAYS = 371
 
-export type ChoreState = 'fresh' | 'soon' | 'overdue' | 'none'
-
 export interface SnapshotChore {
   syncId: string
   name: string
@@ -42,6 +41,10 @@ export interface SnapshotChore {
   // in the app's Pinned row. Absent from snapshots written before pinning;
   // widgets read that as false. The widgets order pins themselves, the same way collectPinned does.
   pinned: boolean
+  // The planned date or snooze the status runs on in place of the cadence, for
+  // the desktop tray and Stream Deck, which age it themselves. The phones'
+  // widgets read ratio, state and color, which already follow it.
+  dueWindow: DueWindow | null
 }
 
 export interface WidgetSnapshot {
@@ -58,13 +61,6 @@ export interface WidgetSnapshot {
   // Added with the People widgets; widgets from before simply ignore it, and
   // the People widgets treat its absence as empty.
   people: PeopleSnapshot
-}
-
-function choreState(target: number | null, elapsed: number | null): ChoreState {
-  if (target == null || elapsed == null) return 'none'
-  if (getFillRatio(elapsed, target) >= 1) return 'overdue'
-  if (needsAttention(target, elapsed)) return 'soon'
-  return 'fresh'
 }
 
 export async function buildSnapshot(): Promise<WidgetSnapshot> {
@@ -104,14 +100,10 @@ export async function buildSnapshot(): Promise<WidgetSnapshot> {
       // "Mow lawn" is not due in December. The launcher's snapshot has the
       // same rule (launcherSnapshot.ts).
       if (!isInSeasonalWindow(ch, now)) continue
-      const state = choreState(ch.target_cadence_days, ch.elapsed_days)
+      const ratio = choreRatio(ch, now)
+      const state = ratioState(ratio)
       if (state === 'overdue') overdue++
       else if (state === 'soon') soon++
-
-      const ratio =
-        ch.target_cadence_days != null && ch.elapsed_days != null
-          ? getFillRatio(ch.elapsed_days, ch.target_cadence_days)
-          : null
 
       chores.push({
         syncId: ch.sync_id,
@@ -125,6 +117,7 @@ export async function buildSnapshot(): Promise<WidgetSnapshot> {
         color: ratio != null ? getCadenceColor(ratio) : null,
         state,
         pinned: !!ch.pinned,
+        dueWindow: dueWindow(ch),
       })
     }
   }

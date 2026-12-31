@@ -27,10 +27,11 @@ import { spawnSync } from 'node:child_process';
 const ACK = {
   // The glob and minimatch advisories of 2026-11-28 to 2026-12-01
   // (GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c, GHSA-g3hv-75wg-m249,
-  // GHSA-c859-jr93-m5j4) are FIXED by package.json overrides: glob ^14.0.6 under
-  // workbox-build and rimraf and minimatch ^11.0.10 in place of minimatch 9 and
+  // GHSA-c859-jr93-m5j4) are FIXED by package.json overrides: glob ^15.0.14 under
+  // workbox-build and rimraf and minimatch ^11.0.25 in place of minimatch 9 and
   // 10. Verified: the precache list, the app.asar file list and eslint's
-  // findings are the same before and after.
+  // findings are the same before and after. Those floors also cover the glob and
+  // minimatch advisories found 2026-12-31 (for glob, two are fixed only in 15).
   //
   // glob, published 2026-12-04: an absolute `ignore` pattern is skipped when
   // the root or cwd path contains braces. Every glob up to 14.0.5 is affected,
@@ -53,7 +54,10 @@ const ACK = {
   // allocation that bypasses maxDecompressionRatio), is fixed only in tar 8
   // too. So are GHSA-5qxq-cgm8-6j7r and GHSA-343g-5v7x-x325, found 2026-12-07:
   // a deep or uncapped symlink linkpath drives quadratic work in the async
-  // extract's path reservation until the process runs out of memory. Deferred, not forced with an override: tar 8 is a
+  // extract's path reservation until the process runs out of memory. So are
+  // the eleven found 2026-12-31 (entries hidden from or invented for the reader by
+  // a malformed header, quadratic CPU, a Windows drive root when packing); app-builder-lib 26.18.0,
+  // the latest, still asks for tar 7. Deferred, not forced with an override: tar 8 is a
   // rewrite in which extract() without `file` returns a Promise instead of a
   // stream, and node-gyp (via @electron/rebuild) pipes its header download into
   // exactly that stream (dayGLANCE's audit-check.mjs has the detail). Revisit
@@ -65,10 +69,13 @@ const ACK = {
     'GHSA-p96f-8xj2-g85p', 'GHSA-mpg7-vg3p-wc3m', 'GHSA-ffhw-4r4q-5cwv', 'GHSA-7c32-79xj-j3jp',
     'GHSA-72fp-85cc-g945', 'GHSA-xm6h-2993-3ch9', 'GHSA-9hmx-4f52-v64x', 'GHSA-9239-v992-p74f',
     'GHSA-5qxq-cgm8-6j7r', 'GHSA-343g-5v7x-x325',
+    'GHSA-5vw7-xqq4-x9hg', 'GHSA-5mp5-f8vr-fwgg', 'GHSA-qm2x-gh7j-rqqf', 'GHSA-8282-h5g3-523j',
+    'GHSA-844h-fxvq-x544', 'GHSA-p4w4-63wp-74wq', 'GHSA-fv35-hr65-fh5c', 'GHSA-hjrx-998g-jwmr',
+    'GHSA-9pfw-68pj-348w', 'GHSA-2h56-6pjq-xv8m', 'GHSA-q375-c72j-q2hj',
   ].map((id) => [id, {
     disposition: 'defer', pkg: 'tar (via @capacitor/cli; electron-builder: @electron/rebuild node-gyp)',
-    reason: "A crafted archive can place links outside the extraction directory, forge entry attributes, or hang or crash the extract. Build-only: the Capacitor CLI extracts only the platform templates shipped inside its own package, and the desktop packager only node-gyp's Node headers, downloaded from nodejs.org over HTTPS and checked against SHA-256 sums. Fixed only in tar 8, which these tools cannot take yet (see above).",
-    review: '2026-12-31',
+    reason: "A crafted archive can place links outside the extraction directory, forge or hide entries, or hang or crash the extract. Build-only: the Capacitor CLI extracts only the platform templates shipped inside its own package, and the desktop packager only node-gyp's Node headers, downloaded from nodejs.org over HTTPS and checked against SHA-256 sums. Fixed only in tar 8, which these tools cannot take yet (see above).",
+    review: '2027-01-31',
   }])),
   // css-what: three advisories published 2026-12 (raw CSS delimiters re-emitted
   // from a parsed selector, and deeply nested selectors overflowing the stack

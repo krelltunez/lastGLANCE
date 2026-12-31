@@ -181,7 +181,8 @@
     "noTimeHint": "No time set — will use noon",
     "setTime": "Set time",
     "cancel": "Cancel",
-    "ok": "OK"
+    "ok": "OK",
+    "allDayHint": "No time set, so it counts as all day"
   },
   "elapsed": {
     "never": "never",
@@ -394,7 +395,17 @@
     "delete": "Delete",
     "viaDayglance": "via dayGLANCE",
     "pin": "Pin",
-    "unpin": "Unpin"
+    "unpin": "Unpin",
+    "planLabel": "Plan a date",
+    "planChange": "Change planned date",
+    "planSave": "Set date",
+    "plannedFor": "Planned for {{date}}",
+    "planClear": "clear",
+    "snoozedUntil": "Snoozed until {{date}}",
+    "unsnooze": "end snooze",
+    "snoozeHint": "Puts the due date off, from today or the due date, whichever is later.",
+    "snoozeCustom": "Other number of days",
+    "snoozeApply": "Snooze"
   },
   "notifications": {
     "itsBeenDays_one": "It's been {{count}} day",

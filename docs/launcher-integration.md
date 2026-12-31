@@ -22,7 +22,8 @@ widget snapshot and its hook are untouched. Shape:
 ```
 { version: 1, updatedAt, timezone, today,
   chores: [{ id, name, category, categoryId, targetCadenceDays, lastDoneAt, elapsedDays,
-             icon, updatedAt, clientId, pinned, seasonalStart, seasonalEnd }],
+             icon, updatedAt, clientId, pinned, seasonalStart, seasonalEnd,
+             plannedAt, snoozedUntil }],
   people: [{ id, name, nickname, circle, circleId, targetCadenceDays, lastInteractionAt,
              lastChannel, unreturned, snoozedUntil,
              dates: [{ id, kind, label, month, day, year }], updatedAt }],
@@ -43,6 +44,14 @@ season (`seasonalStart`, `seasonalEnd`, "MM-DD", null for none; a start after
 its end wraps the new year), so a launcher that reads them can drop a chore
 the day its season ends without waiting for the next snapshot. One coming
 into season appears with the next snapshot.
+
+**Planned dates and snoozes.** `plannedAt` is the one-time due date of a chore
+without a cadence, "YYYY-MM-DD" for all day or an ISO time. `snoozedUntil` is
+when a snoozed chore comes due, in place of `lastDoneAt` plus the cadence. Each
+is null when not set and once it no longer holds (the chore was done since), so
+a launcher can use them as they come. A launcher that does not read them shows
+the cadence alone: a snoozed chore still reads as due there, and a planned one
+as having no due date.
 
 **The heatmap.** `completionsByDay` is the count of chore completions for each
 local day of the last 53 weeks, days with none left out: what the app's own

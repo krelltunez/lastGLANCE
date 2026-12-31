@@ -181,7 +181,8 @@
     "noTimeHint": "時刻が未設定のため、正午になります",
     "setTime": "時刻を設定",
     "cancel": "キャンセル",
-    "ok": "OK"
+    "ok": "OK",
+    "allDayHint": "時刻が未設定のため、終日の予定になります"
   },
   "elapsed": {
     "never": "なし",
@@ -394,7 +395,17 @@
     "delete": "削除",
     "viaDayglance": "dayGLANCE経由",
     "pin": "ピン留め",
-    "unpin": "ピン留めを解除"
+    "unpin": "ピン留めを解除",
+    "planLabel": "予定日を決める",
+    "planChange": "予定日を変更",
+    "planSave": "日付を決定",
+    "plannedFor": "予定日：{{date}}",
+    "planClear": "クリア",
+    "snoozedUntil": "{{date}}まで延期中",
+    "unsnooze": "延期をやめる",
+    "snoozeHint": "今日と期限のうち遅いほうから数えて、期限を先に延ばします。",
+    "snoozeCustom": "その他の日数",
+    "snoozeApply": "延期"
   },
   "notifications": {
     "itsBeenDays_one": "{{count}}日経過しました",

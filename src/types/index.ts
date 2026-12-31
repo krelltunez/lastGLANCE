@@ -41,6 +41,15 @@ export interface Chore {
   // (lastglance_send_to_dayglance). Optional: rows from before it have none.
   // Synced as a later field (src/sync/choreFields.ts).
   duration_minutes?: number | null
+  // A one-time due date for a chore without a cadence ("YYYY-MM-DD" for all
+  // day, or an ISO instant), and a cadence chore's due date put off to an
+  // instant; each with when it was set. Read them through
+  // src/utils/choreDue.ts, which knows when they no longer hold. Optional and
+  // synced as later fields, like duration_minutes.
+  planned_at?: string | null
+  planned_set_at?: string | null
+  snoozed_until?: string | null
+  snoozed_at?: string | null
   // Fields a newer version's sync record held that this version does not know,
   // kept so they go out again with the chore (src/sync/choreFields.ts). Never
   // read here; absent when there were none.

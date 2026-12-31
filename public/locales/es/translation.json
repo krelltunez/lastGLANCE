@@ -181,7 +181,8 @@
     "noTimeHint": "Sin hora — se usará el mediodía",
     "setTime": "Establecer hora",
     "cancel": "Cancelar",
-    "ok": "OK"
+    "ok": "OK",
+    "allDayHint": "Sin hora: cuenta como todo el día"
   },
   "elapsed": {
     "never": "nunca",
@@ -394,7 +395,17 @@
     "delete": "Eliminar",
     "viaDayglance": "vía dayGLANCE",
     "pin": "Fijar",
-    "unpin": "Desfijar"
+    "unpin": "Desfijar",
+    "planLabel": "Planificar una fecha",
+    "planChange": "Cambiar la fecha prevista",
+    "planSave": "Fijar fecha",
+    "plannedFor": "Previsto para el {{date}}",
+    "planClear": "borrar",
+    "snoozedUntil": "Pospuesto hasta el {{date}}",
+    "unsnooze": "dejar de posponer",
+    "snoozeHint": "Pospone el vencimiento desde hoy o desde la fecha en que vence, la que sea posterior.",
+    "snoozeCustom": "Otro número de días",
+    "snoozeApply": "Posponer"
   },
   "notifications": {
     "itsBeenDays_one": "Ha pasado {{count}} día",

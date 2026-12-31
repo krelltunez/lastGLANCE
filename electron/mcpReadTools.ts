@@ -52,8 +52,9 @@ const IDS = 'Every id is lastGLANCE\'s sync id, the same on every device; pass i
 
 const CHORE_NOTE =
   ' A chore\'s state comes from how long ago it was last done against its cadence: "overdue" (past its cadence), ' +
-  '"soon" (75% of the way there), "fresh", or "none" (no cadence, or never done). ratio is elapsed days over cadence ' +
-  '(1.0 = due today). next_due is the local date it comes due. in_season is false for a seasonal chore outside its window; ' +
+  '"soon" (75% of the way there), "fresh", or "none" (no cadence or planned date, or never done). ratio is elapsed days over cadence ' +
+  '(1.0 = due today). next_due is the local date it comes due. planned_for is the one-time due date of a chore without a cadence, and snoozed_until ' +
+  'the time a chore\'s due date was put off to; either one sets state, ratio and next_due while it holds. in_season is false for a seasonal chore outside its window; ' +
   'the app hides those.';
 
 const pagingSchema = {

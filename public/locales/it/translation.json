@@ -181,7 +181,8 @@
     "noTimeHint": "Nessun orario — verrà usato mezzogiorno",
     "setTime": "Imposta ora",
     "cancel": "Annulla",
-    "ok": "OK"
+    "ok": "OK",
+    "allDayHint": "Nessun orario: vale per tutto il giorno"
   },
   "elapsed": {
     "never": "mai",
@@ -394,7 +395,17 @@
     "delete": "Elimina",
     "viaDayglance": "via dayGLANCE",
     "pin": "Fissa",
-    "unpin": "Non fissare"
+    "unpin": "Non fissare",
+    "planLabel": "Pianifica una data",
+    "planChange": "Cambia la data prevista",
+    "planSave": "Imposta data",
+    "plannedFor": "Previsto per il {{date}}",
+    "planClear": "cancella",
+    "snoozedUntil": "Rimandato fino al {{date}}",
+    "unsnooze": "annulla rinvio",
+    "snoozeHint": "Rimanda la scadenza a partire da oggi o dalla data di scadenza, la più lontana delle due.",
+    "snoozeCustom": "Altro numero di giorni",
+    "snoozeApply": "Rimanda"
   },
   "notifications": {
     "itsBeenDays_one": "È passato {{count}} giorno",

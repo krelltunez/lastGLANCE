@@ -2,7 +2,7 @@ import dayjs, { type Dayjs } from 'dayjs'
 import type { Category, Chore, CompletionEvent, User } from '@/types'
 import type { Interaction, PersonCircle, PersonDate, PersonWithLastInteraction } from '@/people/types'
 import { normalizeDirection } from '@/people/types'
-import { getFillRatio, needsAttention } from '@/utils/cadence'
+import { activePlan, activeSnooze, choreRatio, dueWindow, ratioState, type ChoreState } from '@/utils/choreDue'
 import { isInSeasonalWindow } from '@/utils/seasonal'
 import { ownedByMe } from '@/utils/choreFilter'
 import { cadenceRatio, dueDate, isSnoozed, reachOutList, upcomingDates, visibleToMe } from '@/people/home'
@@ -47,7 +47,6 @@ export interface McpRequest {
 export type McpError = { code: 'not_found' | 'validation' | 'internal' | 'not_connected'; message: string }
 export type McpResult = { ok: true; data: unknown } | { ok: false; error: McpError }
 
-export type ChoreState = 'overdue' | 'soon' | 'fresh' | 'none'
 export const CHORE_STATES: readonly ChoreState[] = ['overdue', 'soon', 'fresh', 'none']
 
 /** The read methods, as the bridge names them. People methods are served only under the People tier (main registers them). */
@@ -113,13 +112,6 @@ function buildIndex(data: McpReadData): Index {
   }
 }
 
-function choreState(target: number | null, elapsed: number | null): ChoreState {
-  if (target == null || elapsed == null) return 'none'
-  if (getFillRatio(elapsed, target) >= 1) return 'overdue'
-  if (needsAttention(target, elapsed)) return 'soon'
-  return 'fresh'
-}
-
 /** The category and its ancestors, root first. */
 function categoryChain(idx: Index, categoryId: number): Category[] {
   const chain: Category[] = []
@@ -147,20 +139,24 @@ function isMine(idx: Index, chore: Chore, meId: string): boolean {
 function choreSummary(idx: Index, f: ChoreFacts, now: Date) {
   const { chore } = f
   const target = chore.target_cadence_days
-  const ratio = target != null && f.elapsedDays != null ? round(getFillRatio(f.elapsedDays, target)) : null
+  const status = { ...chore, last_completed_at: f.last?.completed_at ?? null, elapsed_days: f.elapsedDays }
+  const ratio = choreRatio(status, now)
+  const window = dueWindow(status)
   return {
     id: chore.sync_id,
     name: chore.name,
     icon: chore.icon ?? null,
     category_id: idx.categories.get(chore.category_id)?.sync_id ?? null,
     category_path: categoryPath(idx, chore.category_id),
-    state: choreState(target, f.elapsedDays),
-    ratio,
+    state: ratioState(ratio),
+    ratio: ratio === null ? null : round(ratio),
     cadence_days: target,
     duration_minutes: chore.duration_minutes ?? null,
     last_completed_at: f.last?.completed_at ?? null,
     elapsed_days: f.elapsedDays,
-    next_due: f.last && target != null ? localDate(dayjs(f.last.completed_at).add(target, 'day')) : null,
+    next_due: window ? window.day : f.last && target != null ? localDate(dayjs(f.last.completed_at).add(target, 'day')) : null,
+    planned_for: activePlan(status),
+    snoozed_until: activeSnooze(status),
     pinned: !!chore.pinned,
     in_season: isInSeasonalWindow(chore, now),
     assignee_ids: chore.assigned_user_sync_ids ?? [],
@@ -237,7 +233,7 @@ function listChores(data: McpReadData, idx: Index, params: Record<string, unknow
   }
   let items = facts.map(f => choreSummary(idx, f, data.now))
   // A window on next_due (local dates, both ends included). A chore with no
-  // next due date (no cadence, or never done) has nothing to place in it, and a
+  // next due date (no cadence or planned date, or never done) has nothing to place in it, and a
   // seasonal chore out of season is not coming due: both are left out.
   const dueAfter = params.due_after === undefined ? null : String(params.due_after)
   const dueBefore = params.due_before === undefined ? null : String(params.due_before)

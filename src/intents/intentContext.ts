@@ -33,6 +33,11 @@ async function listChores(): Promise<IntentChore[]> {
       name: c.name,
       category_id: c.category_id,
       target_cadence_days: c.target_cadence_days,
+      last_completed_at: last ?? null,
+      planned_at: c.planned_at,
+      planned_set_at: c.planned_set_at,
+      snoozed_until: c.snoozed_until,
+      snoozed_at: c.snoozed_at,
       elapsed_days: elapsed !== null ? Math.round(elapsed * 10) / 10 : null,
     }
   })

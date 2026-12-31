@@ -264,7 +264,7 @@ export function registerWriteTools(server: McpServer, deps: WriteToolDeps): void
     icon: z.string().nullable().optional().describe(`${ICON} null for none.`),
     details: z.string().nullable().optional().describe('Notes about the chore, at most 2000 characters; null to clear.'),
     pinned: z.boolean().optional().describe('Also shown in the Pinned row.'),
-    notify_when_overdue: z.boolean().optional().describe('A reminder once it is overdue (needs a cadence).'),
+    notify_when_overdue: z.boolean().optional().describe('A reminder once it is due, by its cadence or its planned date.'),
     auto_schedule_to_dayglance: z.boolean().optional().describe('Send it to dayGLANCE once overdue (needs a cadence and the dayGLANCE integration).'),
     season: SEASON,
     assignee_ids: ASSIGNEES,
@@ -290,18 +290,20 @@ export function registerWriteTools(server: McpServer, deps: WriteToolDeps): void
     })),
   );
 
-  const CHORE_EDITABLE = ['name', 'category_id', 'cadence_days', 'icon', 'details', 'pinned', 'notify_when_overdue', 'auto_schedule_to_dayglance', 'season', 'assignee_ids'];
+  const CHORE_EDITABLE = ['name', 'category_id', 'cadence_days', 'duration_minutes', 'icon', 'details', 'pinned', 'notify_when_overdue', 'auto_schedule_to_dayglance', 'season', 'assignee_ids', 'planned_for', 'snooze_days'];
   server.registerTool(
     'lastglance_update_chore',
     {
       description:
-        'Change a chore: any field the app\'s chore form edits, and its position. Only the fields given change; null clears one. ' +
+        'Change a chore: any field the app\'s chore form edits, its planned date or snooze, and its position. Only the fields given change; null clears one. ' +
         'Moving it to another category keeps its assignees, as in the app.' + NO_DELETE + UNDO_NOTE,
       inputSchema: z.object({
         chore_id: z.string(),
         name: z.string().optional(),
         category_id: z.string().optional().describe('Move it to this category.'),
         ...choreFieldsSchema,
+        planned_for: z.string().nullable().optional().describe('For a chore without a cadence: when it is planned, a one-time due date. A local date (YYYY-MM-DD, all day) or an ISO 8601 time, today or later; null clears it. Doing the chore clears it too.'),
+        snooze_days: z.number().int().nullable().optional().describe('For a chore with a cadence, done before: put its due date off by this many days, 1 to 365, counted from today or its due date, whichever is later; null ends the snooze. Doing the chore ends it too.'),
         idempotency_key: KEY,
       }),
     },

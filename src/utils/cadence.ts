@@ -1,6 +1,7 @@
 import dayjs from 'dayjs'
 import type { TFunction } from 'i18next'
 import relativeTime from 'dayjs/plugin/relativeTime'
+import type { DueWindow } from './choreDue'
 
 dayjs.extend(relativeTime)
 
@@ -20,23 +21,12 @@ export function getFillRatio(elapsedDays: number, targetDays: number): number {
 export const ATTENTION_RATIO = 0.75
 
 /**
- * True when a chore has a cadence and has aged into the amber/red zone
- * (ratio >= ATTENTION_RATIO). Chores without a cadence, or never completed,
- * have no colour and never qualify.
- */
-export function needsAttention(targetCadenceDays: number | null, elapsedDays: number | null): boolean {
-  if (targetCadenceDays === null || elapsedDays === null) return false
-  return getFillRatio(elapsedDays, targetCadenceDays) >= ATTENTION_RATIO
-}
-
-/**
  * True when a chore has aged past its full cadence — the strict "overdue"
  * threshold (ratio >= 1), as opposed to needsAttention's earlier amber zone.
  * Chores without a cadence, or never completed (elapsed null), never qualify.
  *
- * This is the single overdue definition shared by the overdue toast, the
- * toast reconciler that dismisses it once a completion lands, and the
- * dayGLANCE auto-schedule — so they can never drift apart.
+ * For the bare cadence only. A chore's own status, with its planned date or
+ * snooze, is choreDue.ts's, which every surface reads so they never drift apart.
  */
 export function isPastCadence(
   targetCadenceDays: number | null | undefined,
@@ -93,10 +83,18 @@ export function formatNextDue(
   targetCadenceDays: number | null,
   elapsedDays: number | null,
   lastCompletedAt: string | null,
+  // A planned date or a snooze (dueWindow in choreDue.ts), in place of the cadence.
+  window: DueWindow | null = null,
 ): string {
-  if (elapsedDays === null || targetCadenceDays === null || lastCompletedAt === null) return ''
-  if (isPastCadence(targetCadenceDays, elapsedDays)) return t('nextDue.dueNow')
-  const dueDate = dayjs(lastCompletedAt).add(targetCadenceDays, 'day')
+  let dueDate: dayjs.Dayjs
+  if (window) {
+    if (!dayjs().isBefore(window.due)) return t('nextDue.dueNow')
+    dueDate = dayjs(window.day)
+  } else {
+    if (elapsedDays === null || targetCadenceDays === null || lastCompletedAt === null) return ''
+    if (isPastCadence(targetCadenceDays, elapsedDays)) return t('nextDue.dueNow')
+    dueDate = dayjs(lastCompletedAt).add(targetCadenceDays, 'day')
+  }
   const daysUntil = dueDate.startOf('day').diff(dayjs().startOf('day'), 'day')
   if (daysUntil === 0) return t('nextDue.today')
   if (daysUntil === 1) return t('nextDue.tomorrow')

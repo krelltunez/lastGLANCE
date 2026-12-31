@@ -14,6 +14,7 @@ import { setPendingOpenChore } from './pendingOpenChore'
 import { emitCreateIntent } from '@/intents/emitter'
 import { anyIntentsTransportOn, intentsTransportsOn } from '@/intents/intentsAvailable'
 import { ownedByMe } from '@/utils/choreFilter'
+import { activePlan, reminderAt } from '@/utils/choreDue'
 import { isInSeasonalWindow } from '@/utils/seasonal'
 import { getMeUserSyncId, getMultiUserEnabled } from '@/multiuser/settings'
 import { getAllPersonDates, getPeople } from '@/people/queries'
@@ -244,14 +245,14 @@ async function buildReminders(dgEnabled: boolean): Promise<ReminderDescriptor[]>
     for (const ch of list) {
       // Eligibility — mirrors the in-app overdue check (see plan §2).
       if (!ch.notify_when_overdue) continue
-      if (ch.target_cadence_days == null) continue
-      if (ch.last_completed_at == null) continue
       if (!isInSeasonalWindow(ch)) continue
       if (meId && !ownedByMe(ch.assigned_user_sync_ids ?? [], meId)) continue
 
-      const triggerAtMillis = dayjs(ch.last_completed_at)
-        .add(ch.target_cadence_days, 'day')
-        .valueOf()
+      // The cadence, a snooze or a planned date; none of them, or a cadence
+      // chore never done, has nothing to remind of.
+      const trigger = reminderAt(ch)
+      if (!trigger) continue
+      const triggerAtMillis = trigger.valueOf()
       // Already overdue → the in-app toast surfaces it; we only pre-schedule
       // future crossings (a past `at` would fire immediately on every sync).
       if (triggerAtMillis <= now) continue
@@ -261,7 +262,9 @@ async function buildReminders(dgEnabled: boolean): Promise<ReminderDescriptor[]>
         title: ch.name,
         // Baked in the language active at schedule time; a language switch
         // re-bakes it via the body diff in syncReminders (see useReminders).
-        body: i18n.t('notifications.itsBeenDays', { count: ch.target_cadence_days }),
+        body: activePlan(ch)
+          ? i18n.t('notifications.dueToday')
+          : i18n.t('notifications.itsBeenDays', { count: trigger.diff(dayjs(ch.last_completed_at), 'day') }),
         triggerAtMillis,
         tier: 'chore',
         channelId: CHANNEL_ID,

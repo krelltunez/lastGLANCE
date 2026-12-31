@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Check, Pencil, Trash2, GripVertical, Bell, Leaf, FileText, Pin } from 'lucide-react'
 import type { ChoreWithLastCompletion } from '@/types'
-import { getFillRatio, getCadenceColor, formatElapsed, formatNextDue } from '@/utils/cadence'
+import { getCadenceColor, formatElapsed, formatNextDue } from '@/utils/cadence'
+import { choreRatio, dueWindow } from '@/utils/choreDue'
 import { logCompletion } from '@/db/queries'
 import { getMeUserSyncId } from '@/multiuser/settings'
 import { ICON_REGISTRY } from '@/icons/registry'
@@ -34,14 +35,11 @@ export function ChoreRow({ chore, categoryName, editMode, onTap, onEdit, onDelet
   const [sendState, setSendState] = useState<SendState>('idle')
   const { isConfigured } = useIntents()
 
-  const hasCadence = chore.target_cadence_days !== null
-  const ratio = hasCadence && chore.elapsed_days !== null
-    ? getFillRatio(chore.elapsed_days, chore.target_cadence_days!)
-    : null
+  const ratio = choreRatio(chore)
   const fillColor = ratio !== null ? getCadenceColor(ratio) : '#64748b'
   const fillWidth = ratio !== null ? `${Math.min(ratio * 100, 100)}%` : '0%'
   const elapsedText = formatElapsed(t, chore.elapsed_days, chore.last_completed_at)
-  const nextDue = formatNextDue(t, chore.target_cadence_days, chore.elapsed_days, chore.last_completed_at)
+  const nextDue = formatNextDue(t, chore.target_cadence_days, chore.elapsed_days, chore.last_completed_at, dueWindow(chore))
 
   const ChoreIcon = chore.icon ? ICON_REGISTRY[chore.icon] : null
   // In Pinned the subtitle also carries the category name, so it wraps on some
@@ -191,7 +189,7 @@ export function ChoreRow({ chore, categoryName, editMode, onTap, onEdit, onDelet
         </div>
 
         {/* Send to dayGLANCE button */}
-        {isConfigured && hasCadence && ratio !== null && ratio >= 1 && (
+        {isConfigured && ratio !== null && ratio >= 1 && (
           <button
             onClick={handleSendToDayGlance}
             disabled={sendState === 'saving'}

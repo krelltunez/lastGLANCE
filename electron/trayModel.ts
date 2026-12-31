@@ -11,6 +11,14 @@
 export type ChoreState = 'overdue' | 'soon' | 'fresh' | 'none';
 const CHORE_STATES: ReadonlySet<string> = new Set(['overdue', 'soon', 'fresh', 'none']);
 
+/** The planned date or snooze a chore's status runs on (src/utils/choreDue.ts, DueWindow). */
+export interface DueWindow {
+  from: string;
+  due: string;
+  day: string;
+  redAfterDays: number;
+}
+
 export interface TrayChore {
   syncId: string;
   name: string;
@@ -25,6 +33,7 @@ export interface TrayChore {
   color: string | null;
   /** Pinned and in season, as the snapshot says (src/native/snapshot.ts). */
   pinned: boolean;
+  dueWindow: DueWindow | null;
 }
 
 /** The snapshot's Reach out row (src/native/peopleSnapshot.ts), text already in the app's language. */
@@ -92,6 +101,14 @@ function parsePeople(raw: unknown): { reachOut: TrayPerson[]; comingUp: TrayDate
   return { reachOut, comingUp };
 }
 
+function parseWindow(raw: unknown): DueWindow | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const w = raw as Record<string, unknown>;
+  const from = text(w.from, 40), due = text(w.due, 40), day = text(w.day, 10), redAfterDays = num(w.redAfterDays);
+  if (!from || !due || !day || !DAY.test(day) || !redAfterDays || redAfterDays < 0) return null;
+  return Number.isFinite(Date.parse(from)) && Number.isFinite(Date.parse(due)) ? { from, due, day, redAfterDays } : null;
+}
+
 /** The tray's part of a widget snapshot, or null if it is not one. */
 export function parseTraySnapshot(json: unknown): TraySnapshot | null {
   if (typeof json !== 'string' || json.length > SNAPSHOT_MAX_BYTES) return null;
@@ -119,6 +136,7 @@ export function parseTraySnapshot(json: unknown): TraySnapshot | null {
       ratio: num(c.ratio),
       color: COLOR.test(String(c.color)) ? String(c.color) : null,
       pinned: c.pinned === true,
+      dueWindow: parseWindow(c.dueWindow),
     });
   }
   return { generatedAt, chores: chores.slice(0, TRAY_CHORE_LIMIT), ...parsePeople(s.people) };

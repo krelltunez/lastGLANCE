@@ -183,7 +183,8 @@
     "noTimeHint": "Nie ustawiono godziny — zostanie użyte południe",
     "setTime": "Ustaw godzinę",
     "cancel": "Anuluj",
-    "ok": "OK"
+    "ok": "OK",
+    "allDayHint": "Nie ustawiono godziny, więc liczy się cały dzień"
   },
   "elapsed": {
     "never": "nigdy",
@@ -408,7 +409,17 @@
     "delete": "Usuń",
     "viaDayglance": "przez dayGLANCE",
     "pin": "Przypnij",
-    "unpin": "Odepnij"
+    "unpin": "Odepnij",
+    "planLabel": "Zaplanuj datę",
+    "planChange": "Zmień planowaną datę",
+    "planSave": "Ustaw datę",
+    "plannedFor": "Zaplanowane na {{date}}",
+    "planClear": "wyczyść",
+    "snoozedUntil": "Odłożone do {{date}}",
+    "unsnooze": "zakończ odkładanie",
+    "snoozeHint": "Przesuwa termin, licząc od dziś lub od terminu, zależnie od tego, co jest później.",
+    "snoozeCustom": "Inna liczba dni",
+    "snoozeApply": "Odłóż"
   },
   "notifications": {
     "itsBeenDays_one": "Minął {{count}} dzień",

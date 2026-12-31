@@ -381,3 +381,60 @@ describe('ensureInboxCategory', () => {
     expect(names).toEqual(['Home', 'Inbox'])
   })
 })
+
+describe('a planned date and a snooze', () => {
+  const addChore = async (cadence: number | null) => createChore({
+    name: 'Tires', category_id: await createCategory('Car'), target_cadence_days: cadence, notify_when_overdue: false,
+    auto_schedule_to_dayglance: false, preferred_schedule_behavior: null, seasonal_start: null, seasonal_end: null,
+    details: null, assigned_user_sync_ids: [],
+  })
+  const PLAN = { planned_at: '2099-01-05', planned_set_at: '2026-06-01T00:00:00.000Z' }
+  const SNOOZE = { snoozed_until: '2099-01-05T12:00:00.000Z', snoozed_at: '2026-06-01T00:00:00.000Z' }
+  const row = async (id: number) => (await db.chores.get(id))!
+
+  it('end when the chore is done, backdated or not', async () => {
+    const id = await addChore(null)
+    await updateChore(id, PLAN)
+    await logCompletion(id, { completedAt: '2026-05-30T10:00:00.000Z' })
+    expect(await row(id)).toMatchObject({ planned_at: null, planned_set_at: null })
+
+    const other = await addChore(7)
+    await updateChore(other, SNOOZE)
+    await logCompletion(other)
+    expect(await row(other)).toMatchObject({ snoozed_until: null, snoozed_at: null })
+  })
+
+  it('stay when a completion older than the last one is filled in', async () => {
+    const id = await addChore(null)
+    await logCompletion(id, { completedAt: '2026-05-01T10:00:00.000Z' })
+    await updateChore(id, PLAN)
+    await logCompletion(id, { completedAt: '2024-05-01T10:00:00.000Z' })
+    expect(await row(id)).toMatchObject(PLAN)
+  })
+
+  it('leave a chore without either untouched by a completion', async () => {
+    const id = await addChore(7)
+    const before = await row(id)
+    await logCompletion(id)
+    expect(await row(id)).toEqual(before)
+  })
+
+  it('end when the cadence that rules them out is set or removed', async () => {
+    const id = await addChore(null)
+    await updateChore(id, PLAN)
+    await updateChore(id, { target_cadence_days: null, name: 'Tyres' })
+    expect(await row(id)).toMatchObject(PLAN)
+    await updateChore(id, { target_cadence_days: 30 })
+    expect((await row(id)).planned_at).toBeNull()
+    await updateChore(id, SNOOZE)
+    await updateChore(id, { target_cadence_days: null })
+    expect((await row(id)).snoozed_until).toBeNull()
+  })
+
+  it('come back from a backup, with the duration', async () => {
+    const id = await addChore(null)
+    await updateChore(id, { ...PLAN, duration_minutes: 45 })
+    await restoreFromBackup(await exportBackup())
+    expect((await db.chores.toArray())[0]).toMatchObject({ ...PLAN, duration_minutes: 45 })
+  })
+})
