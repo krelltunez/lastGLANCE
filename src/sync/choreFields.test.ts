@@ -194,3 +194,36 @@ describe('a planned date and a snooze', () => {
     expect((await db.chores.where('sync_id').equals(CHORE_ID).first())!.planned_at).toBeNull()
   })
 })
+
+describe('an update that learns a field its old version had kept', () => {
+  const DUE = { plannedAt: '2026-12-05', plannedSetAt: T0, snoozedUntil: null, snoozedAt: null }
+  const row = async () => (await db.chores.where('sync_id').equals(CHORE_ID).first())!
+  const reopen = async () => { db.close(); await db.open() }
+
+  // What the version before planned dates left on the row: every field in
+  // sync_extra, and none of the columns.
+  async function keptByOldVersion(extra: Record<string, unknown>) {
+    await applyRemoteEntity(CAT_ID, category)
+    await applyRemoteEntity(CHORE_ID, plainChore)
+    await db.chores.where('sync_id').equals(CHORE_ID).modify(c => {
+      const r = c as unknown as Record<string, unknown>
+      for (const k of ['planned_at', 'planned_set_at', 'snoozed_until', 'snoozed_at']) delete r[k]
+      r.sync_extra = extra
+    })
+  }
+
+  it('has it on the row once it opens, and keeps what it still does not know', async () => {
+    await keptByOldVersion({ ...DUE, fromTheFuture: 1 })
+    await reopen()
+    expect(await row()).toMatchObject({ planned_at: '2026-12-05', planned_set_at: T0, snoozed_until: null, sync_extra: { fromTheFuture: 1 } })
+    expect(await getLocalEntity(CHORE_ID)).toMatchObject({ ...DUE, fromTheFuture: 1 })
+  })
+
+  it('leaves a field alone that this version has since written, cleared included', async () => {
+    await keptByOldVersion(DUE)
+    await db.chores.where('sync_id').equals(CHORE_ID).modify({ planned_at: null, planned_set_at: null })
+    await reopen()
+    expect((await row()).planned_at).toBeNull()
+    expect((await row()).sync_extra).toBeUndefined()
+  })
+})
