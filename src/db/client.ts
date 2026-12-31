@@ -1,4 +1,5 @@
 import Dexie, { type Table } from 'dexie'
+import { adoptKeptFields } from '@/sync/choreFields'
 import type { Category, Chore, CompletionEvent, Tombstone, User } from '@/types'
 import type {
   ContactLink, Interaction, PeopleTombstone, Person, PersonCircle, PersonDate,
@@ -296,6 +297,18 @@ class LastGlanceDB extends Dexie {
           }
         })
       )
+
+    // On every open rather than in a version's upgrade, so a field added later
+    // needs no version of its own to be covered. Reads only, once there is
+    // nothing left to move. A failure must not keep the app from its data.
+    this.on('ready', async () => {
+      try {
+        const kept = await this.chores.filter(c => !!c.sync_extra).toArray()
+        for (const c of kept) if (adoptKeptFields(c)) await this.chores.put(c)
+      } catch (err) {
+        console.warn('[lastglance] adopting kept chore fields failed:', err)
+      }
+    }, true)
 
     this.on('populate', async () => {
       const catIds = (await this.categories.bulkAdd(

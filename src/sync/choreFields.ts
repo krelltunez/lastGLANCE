@@ -61,6 +61,30 @@ export function unknownChoreFields(record: SyncChore, known: ReadonlySet<string>
   return Object.keys(extra).length ? extra : undefined
 }
 
+/**
+ * Rule 1 kept a later version's fields in `sync_extra`; once this device runs
+ * that version they belong in their columns. Nothing else moves them: the
+ * record they came with has the row's own updatedAt, so no later sync applies it
+ * again, and the row's empty column would be written over them. Moves them on
+ * the row in place, and says whether it changed. A column this version has
+ * already written, null included, is newer than what was kept, and stays.
+ */
+export function adoptKeptFields(row: Partial<Chore>, later: Readonly<Record<string, string>> = LATER_CHORE_FIELDS): boolean {
+  if (!row.sync_extra) return false
+  const extra = { ...row.sync_extra }
+  let changed = false
+  for (const [field, column] of Object.entries(later)) {
+    if (!has(extra, field)) continue
+    if ((row as Rec)[column] === undefined) (row as Rec)[column] = extra[field]
+    delete extra[field]
+    changed = true
+  }
+  if (!changed) return false
+  if (Object.keys(extra).length) row.sync_extra = extra
+  else delete row.sync_extra
+  return true
+}
+
 /** A record built from a local row, with the fields it was received with that this version does not know, beneath its own. */
 export function withUnknownFields(record: SyncChore, row: Pick<Chore, 'sync_extra'>): SyncChore {
   return row.sync_extra ? { ...row.sync_extra, ...record } as SyncChore : record
